@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@nexide/strapi-provider-bunny": "^1.3.5",
-    "@samemichaeltadele/form-builder": "^0.0.8",
     "@strapi/plugin-cloud": "5.30.0",
     "@strapi/plugin-users-permissions": "5.30.0",
     "@strapi/provider-upload-aws-s3": "^5.30.0",

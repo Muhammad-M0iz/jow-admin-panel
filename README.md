@@ -1,54 +1,557 @@
-# 🚀 Getting started with Strapi
+# My Main CMS - Strapi Project
+
+A comprehensive Strapi CMS with AWS S3/Bunny CDN media management, Meilisearch full-text search, multi-language support (Urdu/Arabic), and a custom Form Builder plugin.
+
+## Table of Contents
+
+- [Quick Start](#quick-start)
+- [Features](#features)
+- [Developer Documentation](#developer-documentation)
+  - [AWS S3 + CDN Setup](#aws-s3--cdn-setup)
+  - [Bunny Storage + CDN Setup](#bunny-storage--cdn-setup)
+  - [Meilisearch Integration](#meilisearch-integration)
+  - [Localization Setup](#localization-setup)
+- [Admin User Guide](#admin-user-guide)
+- [Environment Variables](#environment-variables)
+
+---
+
+## Features
+
+**Multi-language Admin Panel** (English, Urdu, Arabic)  
+**AWS S3 or Bunny CDN** for media storage  
+**Meilisearch** for full-text search  
+**Email Notifications** via Brevo  
+**File Upload & Management**  
+
+---
+
+## Quick Start
 
 Strapi comes with a full featured [Command Line Interface](https://docs.strapi.io/dev-docs/cli) (CLI) which lets you scaffold and manage your project in seconds.
 
-### `develop`
+### `develop` / `dev`
 
 Start your Strapi application with autoReload enabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-develop)
 
-```
-npm run develop
+```bash
+npm run dev
 # or
-yarn develop
+npm run develop
 ```
 
 ### `start`
 
 Start your Strapi application with autoReload disabled. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-start)
 
-```
+```bash
 npm run start
-# or
-yarn start
 ```
 
 ### `build`
 
 Build your admin panel. [Learn more](https://docs.strapi.io/dev-docs/cli#strapi-build)
 
-```
+```bash
 npm run build
-# or
-yarn build
 ```
 
-## ⚙️ Deployment
+---
 
-Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
+## Developer Documentation
+
+### Environment Setup
+
+1. Copy `.env.example` to `.env`:
+```bash
+cp .env.example .env
+```
+
+2. Configure your environment variables (see [Environment Variables](#environment-variables) below)
+
+3. Install dependencies:
+```bash
+npm install
+```
+
+4. Build and start:
+```bash
+npm run build
+npm run dev
+```
+
+---
+
+## AWS S3 + CDN Setup
+
+### For Developers: How to Integrate AWS S3
+
+#### 1. Install Dependencies
+Already included in `package.json`:
+```json
+"@strapi/provider-upload-aws-s3": "^5.30.0"
+```
+
+#### 2. Configure Environment Variables
+Add to your `.env`:
+```env
+UPLOAD_PROVIDER=aws-s3
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_ACCESS_SECRET=your_secret_key
+AWS_REGION=us-east-1
+AWS_BUCKET=your-bucket-name
+CDN_URL=https://your-cloudfront-domain.cloudfront.net
+```
+
+#### 3. AWS IAM Policy Required
+Create an IAM user with this policy:
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::your-bucket-name/*",
+        "arn:aws:s3:::your-bucket-name"
+      ]
+    }
+  ]
+}
+```
+
+#### 4. S3 Bucket CORS Configuration
+```json
+[
+  {
+    "AllowedHeaders": ["*"],
+    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
+    "AllowedOrigins": ["*"],
+    "ExposeHeaders": ["ETag"]
+  }
+]
+```
+
+### For Admins: Using AWS S3 Upload
+
+1. Go to **Media Library** in the admin panel
+2. Click **"Upload Assets"**
+3. Select files (images, videos, documents)
+4. Files are automatically uploaded to AWS S3
+5. Access files via the CDN URL for faster delivery
+
+**Benefits:**
+- Unlimited storage
+- Global CDN delivery
+- Automatic backups
+- High availability
+
+---
+
+## Bunny Storage + CDN Setup
+
+### For Developers: How to Integrate Bunny CDN
+
+#### 1. Install Dependencies
+Already included:
+```json
+"@nexide/strapi-provider-bunny": "^1.3.5"
+```
+
+#### 2. Configure Environment Variables
+```env
+UPLOAD_PROVIDER=bunny
+BUNNY_API_KEY=your-bunny-api-key
+BUNNY_STORAGE_ZONE=your-storage-zone-name
+BUNNY_HOSTNAME=storage.bunnycdn.com
+BUNNY_PULL_ZONE=https://your-pull-zone.b-cdn.net
+```
+
+#### 3. Create Bunny Storage Zone
+1. Go to [Bunny.net](https://bunny.net) dashboard
+2. Navigate to **Storage** → **Add Storage Zone**
+3. Copy the **Storage Zone Name** and **API Key**
+4. Create a **Pull Zone** linked to your storage
+5. Copy the **Pull Zone URL**
+
+#### 4. Security Configuration
+Update `config/middlewares.ts` (already configured):
+```typescript
+{
+  name: 'strapi::security',
+  config: {
+    contentSecurityPolicy: {
+      directives: {
+        'connect-src': ["'self'", process.env.BUNNY_PULL_ZONE],
+        'img-src': ["'self'", process.env.BUNNY_PULL_ZONE],
+        'media-src': ["'self'", process.env.BUNNY_PULL_ZONE],
+      },
+    },
+  },
+}
+```
+
+### For Admins: Using Bunny CDN
+
+1. Upload files via **Media Library**
+2. Files are stored in Bunny Storage
+3. Accessed through Bunny CDN for ultra-fast delivery
+4. Automatic image optimization available
+
+**Benefits:**
+- Low cost (cheaper than AWS S3)
+- Global CDN with 110+ locations
+- Built-in image optimizer
+- DDoS protection
+
+---
+
+## Meilisearch Integration
+
+### For Developers: Setting Up Meilisearch
+
+#### 1. Install Meilisearch
+
+**Option A: Docker (Recommended)**
+```bash
+docker run -d \
+  -p 7700:7700 \
+  -e MEILI_MASTER_KEY=your_master_key \
+  -v $(pwd)/meili_data:/meili_data \
+  getmeili/meilisearch:latest
+```
+
+**Option B: Binary Download**
+```bash
+# Download and run Meilisearch
+curl -L https://install.meilisearch.com | sh
+./meilisearch --master-key=your_master_key
+```
+
+#### 2. Configure Environment
+```env
+MEILISEARCH_HOST=http://localhost:7700
+MEILISEARCH_API_KEY=your_master_key
+```
+
+#### 3. Install Plugin
+Already included:
+```json
+"strapi-plugin-meilisearch": "^0.13.4"
+```
+
+#### 4. Configure Plugin
+In `config/plugins.ts`:
+```typescript
+meilisearch: {
+  config: {
+    host: env('MEILISEARCH_HOST'),
+    apiKey: env('MEILISEARCH_API_KEY'),
+  },
+}
+```
+
+#### 5. Index Your Content Types
+
+Go to admin panel → **Meilisearch** plugin:
+1. Select content types to index (e.g., Articles, Products)
+2. Click **"Add to Meilisearch"**
+3. Content is automatically indexed on create/update
+
+#### 6. Frontend Search Implementation
+
+```javascript
+// Using Meilisearch JS client
+import { MeiliSearch } from 'meilisearch';
+
+const client = new MeiliSearch({
+  host: 'http://localhost:7700',
+  apiKey: 'your_public_search_key' // Generate a search-only key
+});
+
+// Search across content
+const search = async (query) => {
+  const results = await client.index('article').search(query, {
+    limit: 20,
+    attributesToHighlight: ['title', 'content'],
+  });
+  return results.hits;
+};
+```
+
+### For Admins: Using Meilisearch
+
+1. Go to **Meilisearch** in the admin sidebar
+2. Enable indexing for content types (Articles, Products, etc.)
+3. Content is automatically indexed when published
+4. Users can search your content instantly
+
+
+---
+
+## Localization Setup
+
+### For Developers: Adding New Languages
+
+#### 1. Update Admin App Configuration
+Edit `src/admin/app.ts`:
+```typescript
+export default {
+  config: {
+    locales: ['ur', 'ar', 'fr'], // Add language codes
+    translations: {
+      ur: {
+        'Auth.form.welcome.title': 'خوش آمدید',
+        'Auth.form.email.label': 'ای میل',
+        'global.settings': 'سیٹنگز',
+      },
+      ar: {
+        'Auth.form.welcome.title': 'مرحبا',
+        // Add Arabic translations
+      },
+    },
+  },
+};
+```
+
+#### 2. Create Translation Files
+Create `src/admin/extensions/translations/{locale}.json`:
+```json
+{
+  "Auth.form.welcome.title": "خوش آمدید",
+  "Auth.form.email.label": "ای میل",
+  "Auth.form.password.label": "پاس ورڈ",
+  "global.settings": "سیٹنگز",
+  "content-manager.plugin.name": "مواد کا انتظام"
+}
+```
+
+#### 3. Supported Locales
+Check Strapi's supported locales:
+- English (en)
+- Urdu (ur)
+- Arabic (ar)
+- French (fr)
+- Spanish (es)
+- [Full list](https://github.com/strapi/strapi/blob/main/packages/plugins/i18n/server/constants/iso-locales.json)
+
+#### 4. Rebuild Admin Panel
+```bash
+npm run build
+```
+
+### For Admins: Switching Language
+
+1. Log in to admin panel
+2. Click your **profile icon** (top right)
+3. Go to **"Profile"** → **"Experience"**
+4. Select **"Interface Language"**
+5. Choose your preferred language (English, Urdu, Arabic)
+6. Refresh the page
+
+**Current Languages:**
+- English (default)
+- Urdu (اردو)
+- Arabic (العربية)
+
+---
+
+## Environment Variables
+
+Copy `.env.example` to `.env` and configure:
+
+### Core Strapi Settings
+```env
+HOST=0.0.0.0
+PORT=1337
+APP_KEYS=generate_random_keys
+API_TOKEN_SALT=generate_random
+ADMIN_JWT_SECRET=generate_random
+TRANSFER_TOKEN_SALT=generate_random
+JWT_SECRET=generate_random
+ENCRYPTION_KEY=generate_random
+```
+
+### Upload Provider
+```env
+# Options: local, aws-s3, bunny
+UPLOAD_PROVIDER=local
+```
+
+### AWS S3 Configuration
+```env
+AWS_ACCESS_KEY_ID=your_key
+AWS_ACCESS_SECRET=your_secret
+AWS_REGION=us-east-1
+AWS_BUCKET=your-bucket-name
+CDN_URL=https://your-cdn-url.cloudfront.net
+```
+
+### Bunny CDN Configuration
+```env
+BUNNY_API_KEY=your_bunny_key
+BUNNY_STORAGE_ZONE=your_storage_zone
+BUNNY_HOSTNAME=storage.bunnycdn.com
+BUNNY_PULL_ZONE=https://your-pull-zone.b-cdn.net
+```
+
+### Meilisearch Configuration
+```env
+MEILISEARCH_HOST=http://localhost:7700
+MEILISEARCH_API_KEY=your_master_key
+```
+
+### Email Configuration (Brevo)
+```env
+BREVO_API_KEY=your_brevo_key
+EMAIL_DEFAULT_FROM=noreply@yourdomain.com
+EMAIL_DEFAULT_SENDER_NAME=Your App Name
+EMAIL_DEFAULT_REPLY_TO=noreply@yourdomain.com
+```
+
+---
+
+##  Additional Resources
+
+### Strapi Documentation
+- [Resource center](https://strapi.io/resource-center)
+- [Official documentation](https://docs.strapi.io)
+- [Tutorials](https://strapi.io/tutorials)
+- [Blog](https://strapi.io/blog)
+
+### Community Support
+- [Discord](https://discord.strapi.io)
+- [Forum](https://forum.strapi.io/)
+- [GitHub](https://github.com/strapi/strapi)
+
+---
+
+##  Project Structure
 
 ```
-yarn strapi deploy
+my-main-cms/
+├── config/
+│   ├── admin.ts              # Admin panel config
+│   ├── api.ts                # API config
+│   ├── database.ts           # Database config
+│   ├── middlewares.ts        # Security & CORS
+│   ├── plugins.ts            # Plugin configuration
+│   └── server.ts             # Server config
+├── src/
+│   ├── admin/
+│   │   ├── app.ts            # Admin customization
+│   │   └── extensions/
+│   │       └── translations/ # Custom translations
+│   ├── api/                  # Your content types
+│   └── plugins/              # Custom plugins
+├── .env                      # Environment variables
+└── package.json              # Dependencies
 ```
 
-## 📚 Learn more
+---
 
-- [Resource center](https://strapi.io/resource-center) - Strapi resource center.
-- [Strapi documentation](https://docs.strapi.io) - Official Strapi documentation.
-- [Strapi tutorials](https://strapi.io/tutorials) - List of tutorials made by the core team and the community.
-- [Strapi blog](https://strapi.io/blog) - Official Strapi blog containing articles made by the Strapi team and the community.
-- [Changelog](https://strapi.io/changelog) - Find out about the Strapi product updates, new features and general improvements.
+---
 
-Feel free to check out the [Strapi GitHub repository](https://github.com/strapi/strapi). Your feedback and contributions are welcome!
+##  Deployment
+
+### Production Build
+```bash
+NODE_ENV=production npm run build
+NODE_ENV=production npm run start
+```
+
+### Deployment Options
+Strapi gives you many deployment options including [Strapi Cloud](https://cloud.strapi.io). 
+
+**Recommended Platforms:**
+- AWS EC2 / Elastic Beanstalk
+- DigitalOcean App Platform
+- Heroku
+- Railway
+- Render
+- Strapi Cloud
+
+Browse the [deployment documentation](https://docs.strapi.io/dev-docs/deployment) for detailed guides.
+
+---
+
+##  Security Best Practices
+
+1. **Never commit `.env` file** (already in `.gitignore`)
+2. **Use strong random keys** for all secrets
+3. **Enable HTTPS** in production
+4. **Configure CORS** properly in `middlewares.ts`
+5. **Set up rate limiting** for API endpoints
+6. **Regular backups** of database and uploads
+7. **Update dependencies** regularly: `npm audit fix`
+
+---
+
+##  Troubleshooting
+
+### Plugin Not Showing in Admin
+```bash
+npm run build
+# Clear browser cache and refresh
+```
+
+### Meilisearch Connection Error
+```bash
+# Check if Meilisearch is running
+curl http://localhost:7700/health
+
+# Restart Meilisearch
+docker restart meilisearch_container
+```
+
+### Upload Provider Not Working
+1. Check `.env` configuration
+2. Verify credentials (AWS/Bunny)
+3. Check `config/plugins.ts` settings
+4. Review `config/middlewares.ts` CSP settings
+
+### Localization Not Showing
+1. Rebuild admin: `npm run build`
+2. Clear browser cache
+3. Check `src/admin/app.ts` configuration
+4. Verify translation files exist
+
+---
+
+## 📞 Support
+
+For issues specific to:
+- **Strapi Core**: [GitHub Issues](https://github.com/strapi/strapi/issues)
+- **This Project**: Check documentation or create an issue
+- **Form Builder Plugin**: See `FORM_BUILDER_GUIDE.md`
+
+---
+
+## 📝 License
+
+See `license.txt` for license information.
+
+---
+
+## ✨ Features Summary
+
+| Feature | Status | Documentation |
+|---------|--------|---------------|
+| Multi-language Admin | ✅ | [Localization](#localization-setup) |
+| AWS S3 Upload | ✅ | [AWS S3](#aws-s3--cdn-setup) |
+| Bunny CDN Upload | ✅ | [Bunny CDN](#bunny-storage--cdn-setup) |
+| Meilisearch | ✅ | [Meilisearch](#meilisearch-integration) |
+| Email (Brevo) | ✅ | Check `config/plugins.ts` |
+
+---
+
+**Built with ❤️ using Strapi v5**
 
 ## ✨ Community
 
