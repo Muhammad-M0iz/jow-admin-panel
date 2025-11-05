@@ -15,13 +15,18 @@
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },
   "dependencies": {
+    "@nexide/strapi-provider-bunny": "^1.3.5",
+    "@samemichaeltadele/form-builder": "^0.0.8",
     "@strapi/plugin-cloud": "5.30.0",
     "@strapi/plugin-users-permissions": "5.30.0",
+    "@strapi/provider-upload-aws-s3": "^5.30.0",
     "@strapi/strapi": "5.30.0",
     "better-sqlite3": "11.3.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
     "react-router-dom": "^6.0.0",
+    "strapi-plugin-meilisearch": "^0.13.4",
+    "strapi-provider-email-brevo": "^1.0.4",
     "styled-components": "^6.0.0"
   },
   "devDependencies": {
