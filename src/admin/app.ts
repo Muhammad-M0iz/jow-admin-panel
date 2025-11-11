@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-
+import ar from '../extensions/translations/ar.json';
 export default {
   config: {
     locales: [
@@ -7,11 +7,7 @@ export default {
       "ar",
     ],
     translations: {
-      ur: {
-        'Auth.form.welcome.title': 'خوش آمدید',
-        'Auth.form.email.label': 'ای میل',
-        'global.settings': 'سیٹنگز',
-      },
+      ar,
     }
   },
 

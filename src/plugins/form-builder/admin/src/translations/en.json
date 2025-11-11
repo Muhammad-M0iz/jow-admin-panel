@@ -1,0 +1,119 @@
+{
+  "form-builder": {
+    "plugin": {
+      "name": "Form Builder"
+    },
+    "title": "Form Builder",
+    "description": "Manage your forms and submissions",
+    "create": "Create new form",
+    "loading": {
+      "forms": "Loading forms",
+      "form": "Loading form"
+    },
+    "validation": {
+      "name": "Give your form a name before saving."
+    },
+    "token": {
+      "missing": "Missing authentication token. Please reload the admin panel."
+    },
+    "actions": {
+      "back": "Back to forms",
+      "save": "Save changes",
+      "addField": "Add field",
+      "export": "Export",
+      "viewSubmissions": "Submissions",
+      "edit": "Edit form",
+      "delete": "Delete"
+    },
+    "table": {
+      "formName": "Form name",
+      "submissions": "Submissions",
+      "createdAt": "Created at",
+      "actions": "Actions"
+    },
+    "emptyState": {
+      "content": "You have no forms yet. Start by creating your first form."
+    },
+    "sections": {
+      "details": "Form details",
+      "details.hint": "Name your form and configure its fields below.",
+      "fields": "Form fields",
+      "fields.hint": "Drag to reorder and customise the inputs end-users will see."
+    },
+    "fields": {
+      "name": "Form name",
+      "name.placeholder": "My contact form"
+    },
+    "field": {
+      "untitled": "Untitled field",
+      "required": "Required",
+      "remove": "Remove field",
+      "name.placeholder": "Field name",
+      "nameLabel": "Display label",
+      "type": "Type",
+      "requiredLabel": "Required",
+      "requiredTrue": "Yes",
+      "requiredFalse": "No",
+      "options": "Options",
+      "options.placeholder": "Enter comma-separated options",
+      "options.hint": "Separate options with commas",
+      "placeholder": "Placeholder",
+      "placeholder.placeholder": "Enter placeholder text"
+    },
+    "empty.fields": "No fields yet. Add your first field to start building the form.",
+    "edit": {
+      "title": "Edit Form"
+    },
+    "create.title": "Create Form",
+    "notifications": {
+      "forms": {
+        "loadError": "Failed to fetch forms.",
+        "deleteSuccess": "Form deleted successfully.",
+        "deleteError": "An error occurred while deleting the form."
+      },
+      "exportError": "Failed to export submissions.",
+      "form": {
+        "loadError": "Failed to load form.",
+        "createSuccess": "Form created successfully.",
+        "updateSuccess": "Form updated successfully.",
+        "saveError": "Failed to save form."
+      },
+      "submissions": {
+        "loadError": "Failed to fetch submissions.",
+        "formError": "Failed to fetch form details.",
+        "exportError": "Failed to export submissions."
+      }
+    },
+    "confirmations": {
+      "delete": "Are you sure you want to delete \"{name}\"?"
+    },
+    "submissions": {
+      "title": "Form submissions",
+      "subtitle": "Track entries submitted through this form.",
+      "loading": "Loading submissions...",
+      "export": {
+        "xlsx": "Export XLSX",
+        "pdf": "Export PDF"
+      },
+      "empty": "No submissions yet. Share your form to start collecting responses.",
+      "refresh": "Refresh",
+      "itemLabel": "Submission #{id}",
+      "attachments": "Attachments",
+      "search": {
+        "label": "Search responses",
+        "placeholder": "Search by answer, ID or date"
+      },
+      "filter": {
+        "clear": "Clear filters",
+        "created": {
+          "label": "Created",
+          "all": "All time",
+          "24h": "Last 24 hours",
+          "7d": "Last 7 days",
+          "30d": "Last 30 days"
+        }
+      },
+      "emptyFiltered": "No submissions match your filters."
+    }
+  }
+}

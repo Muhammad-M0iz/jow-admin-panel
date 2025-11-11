@@ -10,6 +10,7 @@ A comprehensive Strapi CMS with AWS S3/Bunny CDN media management, Meilisearch f
   - [AWS S3 + CDN Setup](#aws-s3--cdn-setup)
   - [Bunny Storage + CDN Setup](#bunny-storage--cdn-setup)
   - [Meilisearch Integration](#meilisearch-integration)
+  - [Form Builder API](#form-builder-api)
   - [Localization Setup](#localization-setup)
 - [Admin User Guide](#admin-user-guide)
 - [Environment Variables](#environment-variables)
@@ -295,6 +296,138 @@ const search = async (query) => {
 
 ---
 
+## Form Builder API
+
+The custom **Form Builder** plugin ships with both public submission endpoints for frontend developers and secured management endpoints for admins. All routes are mounted under the `/form-builder` prefix.
+
+### Public endpoints (no auth)
+
+These endpoints are exposed via the Content API and can be consumed from websites, mobile apps, or third-party services using the standard Strapi API URL (for example `https://your-domain.com/form-builder/forms`).
+
+#### `GET /form-builder/forms`
+Returns a list of published forms with their metadata and field definitions.
+
+```http
+GET /form-builder/forms
+```
+
+Sample response:
+
+```json
+[
+  {
+    "id": "1",
+    "name": "Contact Us",
+    "fields": [
+      { "id": "full_name", "label": "Full name", "type": "text", "required": true },
+      { "id": "email", "label": "Email address", "type": "email", "required": true },
+      { "id": "message", "label": "How can we help?", "type": "text", "required": true }
+    ]
+  }
+]
+```
+
+#### `GET /form-builder/forms/:id`
+Fetch a single form definition by its document id. Use this to render dynamic form UIs on the frontend.
+
+#### `POST /form-builder/forms/:id/submit`
+Submit a form. This endpoint is public (`auth: false`), so it can be called directly from the browser. Supports both JSON and `multipart/form-data` when uploads are included.
+
+Example (JSON submission):
+
+```powershell
+Invoke-RestMethod `
+  -Uri "https://your-domain.com/form-builder/forms/1/submit" `
+  -Method Post `
+  -ContentType "application/json" `
+  -Body (@{
+      full_name = "Aisha"
+      email     = "aisha@example.com"
+      message   = "Hello from the new landing page!"
+    } | ConvertTo-Json)
+```
+
+Example (file upload with curl):
+
+```bash
+curl -X POST https://your-domain.com/form-builder/forms/1/submit \
+  -F "resume=@/path/to/resume.pdf" \
+  -F "full_name=Imran" \
+  -F "email=imran@example.com"
+```
+
+Responses include a success flag and submission metadata:
+
+```json
+{
+  "success": true,
+  "submission": {
+    "id": "5",
+    "createdAt": "2025-11-10T12:00:41.910Z"
+  }
+}
+```
+
+> **Tip:** Every field definition can include optional `options`, `placeholder`, and validation settings. Respect the `required` flag and field `type` when building UI components.
+
+### Authenticated endpoints (admin / integration tokens)
+
+These routes require an **Admin JWT** (obtainable via `/admin/login`) or a Strapi **API Token** with the right permissions. Calls should include an `Authorization: Bearer <token>` header.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/admin/form-builder/templates` | List available form templates |
+| `GET` | `/admin/form-builder/templates/:id` | Fetch a template definition |
+| `GET` | `/admin/form-builder/forms` | List forms with submission counts |
+| `GET` | `/admin/form-builder/forms/:id` | Retrieve a single form |
+| `POST` | `/admin/form-builder/forms` | Create a new form |
+| `PUT` | `/admin/form-builder/forms/:id` | Update a form |
+| `DELETE` | `/admin/form-builder/forms/:id` | Delete a form |
+| `GET` | `/admin/form-builder/forms/:id/submissions` | List submissions for a form |
+| `GET` | `/admin/form-builder/forms/:id/export?format=xlsx|pdf` | Export submissions |
+
+> Base URL: append these paths to your Strapi Admin API URL (e.g. `https://your-domain.com/admin/form-builder/forms`).
+
+#### Create / update payload
+
+```json
+{
+  "name": "Event RSVP",
+  "fields": [
+    {
+      "id": "guest_name",
+      "type": "text",
+      "label": "Guest name",
+      "required": true,
+      "placeholder": "Jane Doe"
+    },
+    {
+      "id": "attendance",
+      "type": "radio",
+      "label": "Will you attend?",
+      "required": true,
+      "options": ["Yes", "No"]
+    }
+  ]
+}
+```
+
+The plugin automatically validates field types, options, and required rules. Attachments uploaded through submissions are available under the `attachments` relation.
+
+### Webhooks and notifications
+
+When a submission is stored, the plugin can send email notifications via SendGrid (configure keys in `config/plugins.ts`). Exports are available in PDF or XLSX using `/admin/form-builder/forms/:id/export`.
+
+### Best practices for integrators
+
+- Cache `GET /form-builder/forms` responses to avoid rebuilding forms on each page load.
+- Use the submission id returned by the API to show confirmation messages or track analytics.
+- Rate limit public submissions or add Captcha middleware if needed.
+- For integrations (e.g. Zapier), create a Strapi API Token scoped to the required admin routes only.
+
+
+---
+
 ## Localization Setup
 
 ### For Developers: Adding New Languages
@@ -359,6 +492,45 @@ npm run build
 - English (default)
 - Urdu (اردو)
 - Arabic (العربية)
+
+---
+
+## Admin User Guide
+
+### Form Builder dashboard
+
+1. Navigate to **Plugins → Form Builder** in the admin sidebar.
+2. The top of the page lists the available **templates**. Click *Use template* to start a new form pre-populated with recommended fields.
+3. The **My forms** table lists every form with submission counts and quick actions (edit, export, delete, view submissions).
+
+### Creating or editing a form
+
+1. Click **Create new form** or open an existing form.
+2. Give the form a name (required).
+3. Use **Add field** to append inputs. Each field supports labels, type, placeholder, required flag, and (if applicable) selectable options.
+4. Drag fields to reorder them. Save when done. Changes publish immediately to the public Content API.
+
+### Reviewing submissions
+
+1. In **My forms**, click **Submissions** for the relevant form.
+2. Inspect submission details, attachments, and timestamps.
+3. Update submission status or delete entries as needed.
+
+### Exporting submissions
+
+1. From the **My forms** table, click **Export** next to a form.
+2. Choose the format (XLSX or PDF). A file will download with all submissions and summary metadata.
+
+### Notifications & SendGrid
+
+If SendGrid credentials are configured in `config/plugins.ts`, the plugin emails the configured recipients whenever a new submission is received. Update recipient addresses in the plugin configuration if the team changes.
+
+### Tips for administrators
+
+- Use templates to enforce consistent form structures across campaigns.
+- Periodically export submissions for archival or reporting.
+- Consider enabling reCAPTCHA or rate-limiting (via middleware) for high-traffic public forms.
+- Check Meilisearch index status after creating new forms if the frontend relies on search-driven form discovery.
 
 ---
 
