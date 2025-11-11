@@ -46,5 +46,9 @@ export default ({ env }) => {
         apiKey: env('MEILISEARCH_API_KEY'),
       },
     },
+    'form-builder': {
+      enabled: true,
+      resolve: './src/plugins/form-builder',
+    },
   };
 };
