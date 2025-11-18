@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_page_sections_important_links_widgets",
+  "info": {
+    "displayName": "Important Links Widget",
+    "icon": "link"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "links": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": true
+    }
+  },
+  "config": {}
+}

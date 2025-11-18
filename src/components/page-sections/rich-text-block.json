@@ -1,0 +1,14 @@
+{
+  "collectionName": "components_page_sections_rich_text_blocks",
+  "info": {
+    "displayName": "Rich Text Block",
+    "icon": "file"
+  },
+  "options": {},
+  "attributes": {
+    "body": {
+      "type": "richtext"
+    }
+  },
+  "config": {}
+}

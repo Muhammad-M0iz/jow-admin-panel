@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_home_page_widgets_statistics_widgets",
+  "info": {
+    "displayName": "Statistics Widget",
+    "icon": "information"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "stats": {
+      "type": "component",
+      "component": "shared.stat-item",
+      "repeatable": true
+    }
+  },
+  "config": {}
+}

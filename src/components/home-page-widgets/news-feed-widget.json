@@ -1,0 +1,27 @@
+{
+  "collectionName": "components_home_page_widgets_news_feed_widgets",
+  "info": {
+    "displayName": "News Feed Widget"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "featured_news": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::news-article.news-article"
+    },
+    "announcements_title": {
+      "type": "string"
+    },
+    "announcements_links": {
+      "type": "component",
+      "component": "shared.link",
+      "repeatable": true
+    }
+  },
+  "config": {}
+}

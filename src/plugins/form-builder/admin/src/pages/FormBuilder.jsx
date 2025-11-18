@@ -76,8 +76,8 @@ const SortableField = ({ field, index, updateField, removeField, formatMessage }
       style={style}
       background="neutral0"
       hasRadius
-      shadow="filterShadow"
-      borderColor={isDragging ? 'primary600' : 'neutral200'}
+      shadow="tableShadow"
+      borderColor={isDragging ? 'primary500' : 'neutral150'}
       borderStyle="solid"
       borderWidth="1px"
       padding={4}
@@ -204,6 +204,23 @@ const FormBuilder= () => {
   const [isSaving, setIsSaving] = useState(false);
 
   const templateId = !id ? new URLSearchParams(location.search).get('template') : null;
+
+  const contentLayoutStyles = {
+    maxWidth: '1120px',
+    margin: '0 auto',
+    display: 'grid',
+    gap: '32px',
+  };
+
+  const cardProps = {
+    background: 'neutral0',
+    padding: 6,
+    shadow: 'tableShadow',
+    hasRadius: true,
+    borderColor: 'neutral150',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -380,119 +397,121 @@ const FormBuilder= () => {
         }
       />
       <Layouts.Content>
-        <Box padding={8}>
-          <Box background="neutral0" padding={6} shadow="tableShadow" hasRadius>
-            <Box paddingBottom={4}>
-              <Typography as="h3" variant="beta" textColor="neutral800">
-                {formatMessage({ id: 'form-builder.sections.details', defaultMessage: 'Form details' })}
-              </Typography>
-              <Box paddingTop={2}>
-                <Typography as="p" textColor="neutral600">
-                  {formatMessage({ id: 'form-builder.sections.details.hint', defaultMessage: 'Name your form and configure its fields below.' })}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Grid.Root gap={4}>
-              <Grid.Item col={6}>
-                <TextInput
-                  name="formName"
-                  label={formatMessage({ id: 'form-builder.fields.name', defaultMessage: 'Form name' })}
-                  placeholder={formatMessage({ id: 'form-builder.fields.name.placeholder', defaultMessage: 'My contact form' })}
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  required
-                />
-              </Grid.Item>
-            </Grid.Root>
-          </Box>
-
-          <Box marginTop={6} background="neutral0" padding={6} shadow="tableShadow" hasRadius>
-            <Flex justifyContent="space-between" alignItems="flex-start" paddingBottom={4} gap={4} wrap="wrap">
-              <Box paddingBottom={2} style={{ flex: '1 1 280px', minWidth: '18rem' }}>
+        <Box background="neutral100" paddingTop={6} paddingBottom={10}>
+          <Box style={contentLayoutStyles}>
+            <Box {...cardProps}>
+              <Box paddingBottom={4}>
                 <Typography as="h3" variant="beta" textColor="neutral800">
-                  {formatMessage({ id: 'form-builder.sections.fields', defaultMessage: 'Form fields' })}
+                  {formatMessage({ id: 'form-builder.sections.details', defaultMessage: 'Form details' })}
                 </Typography>
                 <Box paddingTop={2}>
                   <Typography as="p" textColor="neutral600">
-                    {formatMessage({ id: 'form-builder.sections.fields.hint', defaultMessage: 'Drag to reorder and customise the inputs end-users will see.' })}
+                    {formatMessage({ id: 'form-builder.sections.details.hint', defaultMessage: 'Name your form and configure its fields below.' })}
                   </Typography>
                 </Box>
               </Box>
-              <Box alignSelf="flex-start">
-                <Button
-                  variant="secondary"
-                  startIcon={<Plus />}
-                  onClick={addField}
-                >
-                  {formatMessage({ id: 'form-builder.actions.addField', defaultMessage: 'Add field' })}
-                </Button>
-              </Box>
-            </Flex>
 
-            <Divider />
+              <Grid.Root gap={4}>
+                <Grid.Item col={6}>
+                  <TextInput
+                    name="formName"
+                    label={formatMessage({ id: 'form-builder.fields.name', defaultMessage: 'Form name' })}
+                    placeholder={formatMessage({ id: 'form-builder.fields.name.placeholder', defaultMessage: 'My contact form' })}
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    required
+                  />
+                </Grid.Item>
+              </Grid.Root>
+            </Box>
 
-            {isFetching ? (
-              <Flex paddingTop={6} justifyContent="center">
-                <Loader>
-                  {formatMessage({
-                    id: templateId ? 'form-builder.loading.template' : 'form-builder.loading.form',
-                    defaultMessage: templateId ? 'Loading template' : 'Loading form',
-                  })}
-                </Loader>
-              </Flex>
-            ) : (
-              <>
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext
-                    items={fields.map(f => f.id)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    <Flex direction="column" gap={4} paddingTop={4}>
-                      {fields.map((field, index) => (
-                        <SortableField
-                          key={field.id}
-                          field={field}
-                          index={index}
-                          updateField={updateField}
-                          removeField={removeField}
-                          formatMessage={formatMessage}
-                        />
-                      ))}
-                    </Flex>
-                  </SortableContext>
-                </DndContext>
-
-                {fields.length === 0 && (
-                  <Box
-                    marginTop={6}
-                    background="neutral100"
-                    hasRadius
-                    borderStyle="dashed"
-                    borderWidth="1px"
-                    borderColor="neutral200"
-                    padding={8}
-                  >
-                    <EmptyStateLayout
-                      icon={<Plus />}
-                      content={formatMessage({
-                        id: 'form-builder.empty.fields',
-                        defaultMessage: 'No fields yet. Add your first field to start building the form.',
-                      })}
-                      action={
-                        <Button startIcon={<Plus />} onClick={addField} variant="primary">
-                          {formatMessage({ id: 'form-builder.actions.addField', defaultMessage: 'Add field' })}
-                        </Button>
-                      }
-                    />
+            <Box {...cardProps}>
+              <Flex justifyContent="space-between" alignItems="flex-start" paddingBottom={4} gap={4} wrap="wrap">
+                <Box paddingBottom={2} style={{ flex: '1 1 280px', minWidth: '18rem' }}>
+                  <Typography as="h3" variant="beta" textColor="neutral800">
+                    {formatMessage({ id: 'form-builder.sections.fields', defaultMessage: 'Form fields' })}
+                  </Typography>
+                  <Box paddingTop={2}>
+                    <Typography as="p" textColor="neutral600">
+                      {formatMessage({ id: 'form-builder.sections.fields.hint', defaultMessage: 'Drag to reorder and customise the inputs end-users will see.' })}
+                    </Typography>
                   </Box>
-                )}
-              </>
-            )}
+                </Box>
+                <Box alignSelf="flex-start">
+                  <Button
+                    variant="secondary"
+                    startIcon={<Plus />}
+                    onClick={addField}
+                  >
+                    {formatMessage({ id: 'form-builder.actions.addField', defaultMessage: 'Add field' })}
+                  </Button>
+                </Box>
+              </Flex>
+
+              <Divider />
+
+              {isFetching ? (
+                <Flex paddingTop={6} justifyContent="center">
+                  <Loader>
+                    {formatMessage({
+                      id: templateId ? 'form-builder.loading.template' : 'form-builder.loading.form',
+                      defaultMessage: templateId ? 'Loading template' : 'Loading form',
+                    })}
+                  </Loader>
+                </Flex>
+              ) : (
+                <>
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={fields.map((f) => f.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <Flex direction="column" gap={4} paddingTop={4}>
+                        {fields.map((field, index) => (
+                          <SortableField
+                            key={field.id}
+                            field={field}
+                            index={index}
+                            updateField={updateField}
+                            removeField={removeField}
+                            formatMessage={formatMessage}
+                          />
+                        ))}
+                      </Flex>
+                    </SortableContext>
+                  </DndContext>
+
+                  {fields.length === 0 && (
+                    <Box
+                      marginTop={6}
+                      background="neutral100"
+                      hasRadius
+                      borderStyle="dashed"
+                      borderWidth="1px"
+                      borderColor="neutral200"
+                      padding={8}
+                    >
+                      <EmptyStateLayout
+                        icon={<Plus />}
+                        content={formatMessage({
+                          id: 'form-builder.empty.fields',
+                          defaultMessage: 'No fields yet. Add your first field to start building the form.',
+                        })}
+                        action={
+                          <Button startIcon={<Plus />} onClick={addField} variant="primary">
+                            {formatMessage({ id: 'form-builder.actions.addField', defaultMessage: 'Add field' })}
+                          </Button>
+                        }
+                      />
+                    </Box>
+                  )}
+                </>
+              )}
+            </Box>
           </Box>
         </Box>
       </Layouts.Content>

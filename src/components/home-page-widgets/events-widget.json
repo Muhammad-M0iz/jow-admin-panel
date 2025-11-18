@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_home_page_widgets_events_widgets",
+  "info": {
+    "displayName": "Events Widget",
+    "icon": "calendar"
+  },
+  "options": {},
+  "attributes": {
+    "featured_events": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::event.event"
+    }
+  },
+  "config": {}
+}

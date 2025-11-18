@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_home_page_widgets_message_widgets",
+  "info": {
+    "displayName": "Message Widget"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "message_body": {
+      "type": "blocks"
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "author_photo": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images",
+        "files",
+        "videos",
+        "audios"
+      ]
+    }
+  },
+  "config": {}
+}

@@ -1,3 +1,306 @@
-/*
- * The app doesn't have any components yet.
- */
+import type { Schema, Struct } from '@strapi/strapi';
+
+export interface HomePageWidgetsCarouselWidget extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_carousel_widgets';
+  info: {
+    displayName: 'Carousel Widget';
+    icon: 'slideshow';
+  };
+  attributes: {
+    slides: Schema.Attribute.Component<'shared.slide', true>;
+  };
+}
+
+export interface HomePageWidgetsEventsWidget extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_events_widgets';
+  info: {
+    displayName: 'Events Widget';
+    icon: 'calendar';
+  };
+  attributes: {
+    featured_events: Schema.Attribute.Relation<'oneToMany', 'api::event.event'>;
+  };
+}
+
+export interface HomePageWidgetsHeroSection extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_hero_sections';
+  info: {
+    displayName: 'Hero Section';
+    icon: 'picture';
+  };
+  attributes: {
+    background_image: Schema.Attribute.Media<
+      'images' | 'files' | 'videos' | 'audios'
+    >;
+    button_label: Schema.Attribute.String;
+    button_link: Schema.Attribute.String;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface HomePageWidgetsMessageWidget extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_message_widgets';
+  info: {
+    displayName: 'Message Widget';
+  };
+  attributes: {
+    author_name: Schema.Attribute.String;
+    author_photo: Schema.Attribute.Media<
+      'images' | 'files' | 'videos' | 'audios'
+    >;
+    message_body: Schema.Attribute.Blocks;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface HomePageWidgetsNewsFeedWidget extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_news_feed_widgets';
+  info: {
+    displayName: 'News Feed Widget';
+  };
+  attributes: {
+    announcements_links: Schema.Attribute.Component<'shared.link', true>;
+    announcements_title: Schema.Attribute.String;
+    featured_news: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::news-article.news-article'
+    >;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface HomePageWidgetsStatisticsWidget
+  extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_statistics_widgets';
+  info: {
+    displayName: 'Statistics Widget';
+    icon: 'information';
+  };
+  attributes: {
+    stats: Schema.Attribute.Component<'shared.stat-item', true>;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsFacultyWidget extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_faculty_widgets';
+  info: {
+    displayName: 'Faculty Widget';
+    icon: 'user';
+  };
+  attributes: {
+    faculty_members: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::faculty-member.faculty-member'
+    >;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsFeaturedImage extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_featured_images';
+  info: {
+    displayName: 'Featured Image';
+    icon: 'picture';
+  };
+  attributes: {
+    caption: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images' | 'files' | 'videos' | 'audios'>;
+  };
+}
+
+export interface PageSectionsGetInTouchWidget extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_get_in_touch_widgets';
+  info: {
+    displayName: 'Get in Touch Widget';
+    icon: 'phone';
+  };
+  attributes: {
+    button_label: Schema.Attribute.String;
+    button_link: Schema.Attribute.String;
+    contact_number: Schema.Attribute.String;
+    description: Schema.Attribute.String;
+    email: Schema.Attribute.Email;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsImportantLinksWidget
+  extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_important_links_widgets';
+  info: {
+    displayName: 'Important Links Widget';
+    icon: 'link';
+  };
+  attributes: {
+    links: Schema.Attribute.Component<'shared.link', true>;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsItemGridBlock extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_item_grid_blocks';
+  info: {
+    displayName: 'Item Grid Block';
+    icon: 'grid';
+  };
+  attributes: {
+    featured_programs: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::program.program'
+    >;
+    items: Schema.Attribute.Component<'shared.grid-item', true>;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsQuickLinks extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_quick_links';
+  info: {
+    displayName: 'Quick Links';
+    icon: 'link';
+  };
+  attributes: {
+    menu_items: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::menu-item.menu-item'
+    >;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsRichTextBlock extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_rich_text_blocks';
+  info: {
+    displayName: 'Rich Text Block';
+    icon: 'file';
+  };
+  attributes: {
+    body: Schema.Attribute.RichText;
+  };
+}
+
+export interface PageSectionsTestimonialsWidget extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_testimonials_widgets';
+  info: {
+    displayName: 'Testimonials Widget';
+    icon: 'emotionHappy';
+  };
+  attributes: {
+    subtitle: Schema.Attribute.String;
+    testimonials: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::testimonial.testimonial'
+    >;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface SharedContactDetails extends Struct.ComponentSchema {
+  collectionName: 'components_shared_contact_details';
+  info: {
+    displayName: 'contact details';
+  };
+  attributes: {
+    email: Schema.Attribute.Email;
+    location: Schema.Attribute.String;
+    number: Schema.Attribute.String;
+  };
+}
+
+export interface SharedContactEntry extends Struct.ComponentSchema {
+  collectionName: 'components_shared_contact_entries';
+  info: {
+    displayName: 'Contact Entry';
+    icon: 'phone';
+  };
+  attributes: {
+    department: Schema.Attribute.Relation<
+      'oneToOne',
+      'api::department.department'
+    >;
+  };
+}
+
+export interface SharedGridItem extends Struct.ComponentSchema {
+  collectionName: 'components_shared_grid_items';
+  info: {
+    displayName: 'Grid Item';
+    icon: 'bulletList';
+  };
+  attributes: {
+    item_link: Schema.Attribute.String;
+    item_subtitle: Schema.Attribute.String;
+    item_title: Schema.Attribute.String & Schema.Attribute.Required;
+    photo: Schema.Attribute.Media<'images' | 'files'>;
+  };
+}
+
+export interface SharedLink extends Struct.ComponentSchema {
+  collectionName: 'components_shared_links';
+  info: {
+    displayName: 'Link';
+    icon: 'link';
+  };
+  attributes: {
+    announcements_date: Schema.Attribute.Date;
+    isExternal: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    label: Schema.Attribute.String;
+    subtitle: Schema.Attribute.String;
+    url: Schema.Attribute.String;
+  };
+}
+
+export interface SharedSlide extends Struct.ComponentSchema {
+  collectionName: 'components_shared_slides';
+  info: {
+    displayName: 'Slide';
+  };
+  attributes: {
+    image: Schema.Attribute.Media<
+      'images' | 'files' | 'videos' | 'audios',
+      true
+    >;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface SharedStatItem extends Struct.ComponentSchema {
+  collectionName: 'components_shared_stat_items';
+  info: {
+    displayName: 'Stat Item';
+  };
+  attributes: {
+    label: Schema.Attribute.String;
+    number: Schema.Attribute.String;
+  };
+}
+
+declare module '@strapi/strapi' {
+  export module Public {
+    export interface ComponentSchemas {
+      'home-page-widgets.carousel-widget': HomePageWidgetsCarouselWidget;
+      'home-page-widgets.events-widget': HomePageWidgetsEventsWidget;
+      'home-page-widgets.hero-section': HomePageWidgetsHeroSection;
+      'home-page-widgets.message-widget': HomePageWidgetsMessageWidget;
+      'home-page-widgets.news-feed-widget': HomePageWidgetsNewsFeedWidget;
+      'home-page-widgets.statistics-widget': HomePageWidgetsStatisticsWidget;
+      'page-sections.faculty-widget': PageSectionsFacultyWidget;
+      'page-sections.featured-image': PageSectionsFeaturedImage;
+      'page-sections.get-in-touch-widget': PageSectionsGetInTouchWidget;
+      'page-sections.important-links-widget': PageSectionsImportantLinksWidget;
+      'page-sections.item-grid-block': PageSectionsItemGridBlock;
+      'page-sections.quick-links': PageSectionsQuickLinks;
+      'page-sections.rich-text-block': PageSectionsRichTextBlock;
+      'page-sections.testimonials-widget': PageSectionsTestimonialsWidget;
+      'shared.contact-details': SharedContactDetails;
+      'shared.contact-entry': SharedContactEntry;
+      'shared.grid-item': SharedGridItem;
+      'shared.link': SharedLink;
+      'shared.slide': SharedSlide;
+      'shared.stat-item': SharedStatItem;
+    }
+  }
+}

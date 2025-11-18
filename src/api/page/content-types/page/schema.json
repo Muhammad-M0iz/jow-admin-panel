@@ -1,0 +1,66 @@
+{
+  "kind": "collectionType",
+  "collectionName": "pages",
+  "info": {
+    "singularName": "page",
+    "pluralName": "pages",
+    "displayName": "Page"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
+    }
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "title"
+    },
+    "content_sections": {
+      "type": "dynamiczone",
+      "components": [
+        "page-sections.rich-text-block",
+        "page-sections.item-grid-block",
+        "page-sections.important-links-widget",
+        "page-sections.get-in-touch-widget",
+        "page-sections.featured-image",
+        "page-sections.testimonials-widget",
+        "page-sections.faculty-widget",
+        "home-page-widgets.news-feed-widget",
+        "home-page-widgets.events-widget",
+        "page-sections.quick-links"
+      ]
+    },
+    "children": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::page.page",
+      "mappedBy": "parent"
+    },
+    "parent": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::page.page",
+      "inversedBy": "children"
+    },
+    "forms": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::form-builder.form",
+      "mappedBy": "page"
+    },
+    "menu_items": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::menu-item.menu-item",
+      "mappedBy": "page_link"
+    }
+  }
+}

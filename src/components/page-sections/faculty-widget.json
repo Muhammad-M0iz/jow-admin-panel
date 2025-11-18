@@ -1,0 +1,22 @@
+{
+  "collectionName": "components_page_sections_faculty_widgets",
+  "info": {
+    "displayName": "Faculty Widget",
+    "icon": "user"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "faculty_members": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::faculty-member.faculty-member"
+    }
+  },
+  "config": {}
+}

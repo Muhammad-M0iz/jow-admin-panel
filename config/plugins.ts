@@ -50,5 +50,13 @@ export default ({ env }) => {
       enabled: true,
       resolve: './src/plugins/form-builder',
     },
+    'deep-populate': {
+      enabled: true,
+      config:{
+        useCache: true,
+        replaceWildcard:true,
+        localizations:true
+      }
+    }
   };
 };

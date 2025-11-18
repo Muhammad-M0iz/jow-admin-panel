@@ -1,0 +1,54 @@
+{
+  "kind": "singleType",
+  "collectionName": "home_pages",
+  "info": {
+    "singularName": "home-page",
+    "pluralName": "home-pages",
+    "displayName": "Home Page"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
+    }
+  },
+  "attributes": {
+    "seo_title": {
+      "type": "string",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    },
+    "seo_description": {
+      "type": "text",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    },
+    "page_sections": {
+      "type": "dynamiczone",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      },
+      "components": [
+        "home-page-widgets.statistics-widget",
+        "home-page-widgets.news-feed-widget",
+        "home-page-widgets.message-widget",
+        "home-page-widgets.hero-section",
+        "home-page-widgets.events-widget",
+        "home-page-widgets.carousel-widget",
+        "page-sections.rich-text-block",
+        "page-sections.important-links-widget",
+        "page-sections.item-grid-block"
+      ]
+    }
+  }
+}

@@ -37,6 +37,23 @@ const HomePage = () => {
 
   const token = useAuth('plugin::form-builder.form', (value) => value.token);
 
+  const contentLayoutStyles = {
+    maxWidth: '1120px',
+    margin: '0 auto',
+    display: 'grid',
+    gap: '32px',
+  };
+
+  const cardProps = {
+    background: 'neutral0',
+    padding: 6,
+    shadow: 'tableShadow',
+    hasRadius: true,
+    borderColor: 'neutral150',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+  };
+
   const fetchForms = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -173,32 +190,117 @@ const HomePage = () => {
         }
       />
       <Layouts.Content>
-        <Box paddingBottom={6}>
-          <Box background="neutral0" padding={6} shadow="tableShadow" hasRadius>
-            <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
-              <Box style={{ flex: '1 1 280px', minWidth: '18rem' }}>
-                <Typography as="h3" variant="beta" textColor="neutral800">
-                  {formatMessage({ id: 'form-builder.templates.title', defaultMessage: 'Start with a template' })}
-                </Typography>
-                <Box paddingTop={2}>
-                  <Typography as="p" textColor="neutral600">
+        <Box background="neutral100" paddingTop={6} paddingBottom={10}>
+          <Box style={contentLayoutStyles}>
+            <Box {...cardProps}>
+              <Flex direction="column" gap={6}>
+                <Box>
+                  <Typography as="h3" variant="beta" textColor="neutral800">
+                    {formatMessage({ id: 'form-builder.templates.title', defaultMessage: 'Start with a template' })}
+                  </Typography>
+                  <Typography as="p" textColor="neutral600" paddingTop={2}>
                     {formatMessage({ id: 'form-builder.templates.subtitle', defaultMessage: 'Use a pre-built form as your starting point, then customise anything you need.' })}
                   </Typography>
                 </Box>
-              </Box>
-            </Flex>
 
-            {isLoadingTemplates ? (
-              <Flex paddingTop={6} justifyContent="center">
-                <Loader>{formatMessage({ id: 'form-builder.loading.templates', defaultMessage: 'Loading templates' })}</Loader>
+                {isLoadingTemplates ? (
+                  <Flex justifyContent="center" paddingTop={2}>
+                    <Loader>{formatMessage({ id: 'form-builder.loading.templates', defaultMessage: 'Loading templates' })}</Loader>
+                  </Flex>
+                ) : templates.length === 0 ? (
+                  <EmptyStateLayout
+                    icon={<Plus />}
+                    content={formatMessage({
+                      id: 'form-builder.templates.empty',
+                      defaultMessage: 'No templates available yet. Create a form from scratch and save it for reuse.',
+                    })}
+                    action={
+                      <Button startIcon={<Plus />} onClick={() => push('/plugins/form-builder/create')}>
+                        {formatMessage({ id: 'form-builder.create', defaultMessage: 'Create new form' })}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <Grid.Root gap={4}>
+                    {templates.map((template) => (
+                      <Grid.Item key={template.id} col={6}>
+                        <Box
+                          padding={5}
+                          background="neutral100"
+                          hasRadius
+                          shadow="tableShadow"
+                          borderColor="neutral150"
+                          borderStyle="solid"
+                          borderWidth="1px"
+                          height="100%"
+                          display="flex"
+                          flexDirection="column"
+                          gap={4}
+                        >
+                          <Flex justifyContent="space-between" alignItems="flex-start" gap={3} wrap="wrap">
+                            <Box>
+                              <Typography as="h4" variant="delta" textColor="neutral800">
+                                {template.name}
+                              </Typography>
+                              <Typography variant="pi" textColor="neutral500" paddingTop={1}>
+                                {formatMessage(
+                                  { id: 'form-builder.templates.fieldsCount', defaultMessage: '{count} fields' },
+                                  { count: template.fields?.length ?? 0 }
+                                )}
+                              </Typography>
+                            </Box>
+                            <Flex alignItems="center" gap={2}>
+                              {template.category ? <Tag tone="secondary" size="S">{template.category}</Tag> : null}
+                              <Button
+                                variant="secondary"
+                                size="S"
+                                endIcon={<ArrowRight />}
+                                onClick={() => push(`/plugins/form-builder/create?template=${template.id}`)}
+                              >
+                                {formatMessage({ id: 'form-builder.templates.use', defaultMessage: 'Use template' })}
+                              </Button>
+                            </Flex>
+                          </Flex>
+                          <Typography as="p" textColor="neutral600">
+                            {template.description}
+                          </Typography>
+                        </Box>
+                      </Grid.Item>
+                    ))}
+                  </Grid.Root>
+                )}
               </Flex>
-            ) : templates.length === 0 ? (
-              <Box paddingTop={6}>
+            </Box>
+
+            <Box {...cardProps}>
+              <Flex alignItems="center" justifyContent="space-between" wrap="wrap" gap={3} paddingBottom={4}>
+                <Box>
+                  <Typography as="h3" variant="beta" textColor="neutral800">
+                    {formatMessage({ id: 'form-builder.forms.title', defaultMessage: 'My forms' })}
+                  </Typography>
+                  <Typography as="p" textColor="neutral500" paddingTop={1}>
+                    {formatMessage({ id: 'form-builder.forms.subtitle', defaultMessage: 'All published and draft forms in your workspace.' })}
+                  </Typography>
+                </Box>
+                <Button
+                  variant="secondary"
+                  startIcon={<Plus />}
+                  onClick={() => push('/plugins/form-builder/create')}
+                >
+                  {formatMessage({ id: 'form-builder.quickCreate', defaultMessage: 'New form' })}
+                </Button>
+              </Flex>
+
+              {isLoading ? (
+                <Flex justifyContent="center" paddingTop={6}>
+                  <Loader>{formatMessage({ id: 'form-builder.loading.forms', defaultMessage: 'Loading forms' })}</Loader>
+                </Flex>
+              ) : forms.length === 0 ? (
                 <EmptyStateLayout
                   icon={<Plus />}
                   content={formatMessage({
-                    id: 'form-builder.templates.empty',
-                    defaultMessage: 'No templates available yet. Create a form from scratch and save it for reuse.',
+                    id: 'form-builder.emptyState.content',
+                    defaultMessage: 'You have no forms yet. Start by creating your first form.',
                   })}
                   action={
                     <Button startIcon={<Plus />} onClick={() => push('/plugins/form-builder/create')}>
@@ -206,163 +308,80 @@ const HomePage = () => {
                     </Button>
                   }
                 />
-              </Box>
-            ) : (
-              <Grid.Root paddingTop={6} gap={4}>
-                {templates.map((template) => (
-                  <Grid.Item key={template.id} col={4}>
-                    <Box
-                      background="neutral100"
-                      hasRadius
-                      padding={5}
-                      shadow="tableShadow"
-                      borderColor="neutral200"
-                      borderWidth="1px"
-                      borderStyle="solid"
-                      display="flex"
-                      flexDirection="column"
-                      gap={3}
-                      height="100%"
-                    >
-                      <Flex justifyContent="space-between" alignItems="center" gap={3} wrap="wrap">
-                        <Typography as="h4" variant="delta" textColor="neutral800">
-                          {template.name}
-                        </Typography>
-                        <Flex alignItems="center" gap={2}>
-                          {template.category ? (
-                            <Tag tone="secondary" size="S">{template.category}</Tag>
-                          ) : null}
-                          <Button
-                            variant="secondary"
-                            size="S"
-                            endIcon={<ArrowRight />}
-                            onClick={() => push(`/plugins/form-builder/create?template=${template.id}`)}
-                          >
-                            {formatMessage({ id: 'form-builder.templates.use', defaultMessage: 'Use template' })}
-                          </Button>
-                        </Flex>
-                      </Flex>
-                      <Box paddingTop={2}>
-                        <Typography as="p" textColor="neutral600">
-                          {template.description}
-                        </Typography>
-                      </Box>
-                      <Flex marginTop="auto" alignItems="center" justifyContent="space-between">
-                        <Typography textColor="neutral500" variant="pi">
-                          {formatMessage(
-                            { id: 'form-builder.templates.fieldsCount', defaultMessage: '{count} fields' },
-                            { count: template.fields?.length ?? 0 }
-                          )}
-                        </Typography>
-                      </Flex>
-                    </Box>
-                  </Grid.Item>
-                ))}
-              </Grid.Root>
-            )}
+              ) : (
+                <Table colCount={4} rowCount={forms.length}>
+                  <Thead>
+                    <Tr>
+                      <Th>
+                        <Typography variant="sigma" textColor="neutral600">{formatMessage({ id: 'form-builder.table.formName', defaultMessage: 'Form Name' })}</Typography>
+                      </Th>
+                      <Th>
+                        <Typography variant="sigma" textColor="neutral600">{formatMessage({ id: 'form-builder.table.submissions', defaultMessage: 'Submissions' })}</Typography>
+                      </Th>
+                      <Th>
+                        <Typography variant="sigma" textColor="neutral600">{formatMessage({ id: 'form-builder.table.createdAt', defaultMessage: 'Created At' })}</Typography>
+                      </Th>
+                      <Th>
+                        <Typography variant="sigma" textColor="neutral600">{formatMessage({ id: 'form-builder.table.actions', defaultMessage: 'Actions' })}</Typography>
+                      </Th>
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {forms.map((form) => (
+                      <Tr key={form.id}>
+                        <Td>
+                          <Flex direction="column" gap={1} alignItems="flex-start">
+                            <Typography fontWeight="bold" textColor="neutral800">{form.name}</Typography>
+                            <Link as={NavLink} to={`/plugins/form-builder/forms/${form.documentId}`}>
+                              {formatMessage({ id: 'form-builder.actions.edit', defaultMessage: 'Edit form' })}
+                            </Link>
+                          </Flex>
+                        </Td>
+                        <Td>
+                          <Tag tone="secondary">{form.submissions_count}</Tag>
+                        </Td>
+                        <Td>
+                          <Typography textColor="neutral600">
+                            {new Date(form.createdAt).toLocaleDateString()}
+                          </Typography>
+                        </Td>
+                        <Td>
+                          <Flex gap={2} alignItems="center" wrap="wrap">
+                            <Button
+                              variant="secondary"
+                              startIcon={<Download />}
+                              loading={exportingId === form.documentId}
+                              disabled={exportingId === form.documentId}
+                              onClick={() => handleExport(form.documentId)}
+                            >
+                              {formatMessage({ id: 'form-builder.actions.export', defaultMessage: 'Export' })}
+                            </Button>
+                            <Button
+                              variant="tertiary"
+                              endIcon={<ArrowRight />}
+                              onClick={() => push(`/plugins/form-builder/submissions/${form.documentId}`)}
+                            >
+                              {formatMessage({ id: 'form-builder.actions.viewSubmissions', defaultMessage: 'Submissions' })}
+                            </Button>
+                            <Button
+                              variant="danger-light"
+                              startIcon={<Trash />}
+                              loading={deletingId === form.documentId}
+                              disabled={deletingId === form.documentId}
+                              onClick={() => handleDelete(form)}
+                            >
+                              {formatMessage({ id: 'form-builder.actions.delete', defaultMessage: 'Delete' })}
+                            </Button>
+                          </Flex>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </Tbody>
+                </Table>
+              )}
+            </Box>
           </Box>
         </Box>
-
-        <Box paddingBottom={4}>
-          <Typography as="h3" variant="beta" textColor="neutral0">
-            {formatMessage({ id: 'form-builder.forms.title', defaultMessage: 'My forms' })}
-          </Typography>
-        </Box>
-
-        {isLoading ? (
-          <Box padding={8} background="neutral100" hasRadius shadow="tableShadow">
-            <Flex justifyContent="center" alignItems="center" gap={3}>
-              <Loader>{formatMessage({ id: 'form-builder.loading.forms', defaultMessage: 'Loading forms' })}</Loader>
-            </Flex>
-          </Box>
-        ) : forms.length === 0 ? (
-          <Box paddingTop={8}>
-            <EmptyStateLayout
-              icon={<Plus />}
-              content={formatMessage({
-                id: 'form-builder.emptyState.content',
-                defaultMessage: 'You have no forms yet. Start by creating your first form.',
-              })}
-              action={
-                <Button startIcon={<Plus />} onClick={() => push('/plugins/form-builder/create')}>
-                  {formatMessage({ id: 'form-builder.create', defaultMessage: 'Create new form' })}
-                </Button>
-              }
-            />
-          </Box>
-        ) : (
-          <Box background="neutral0" shadow="tableShadow" hasRadius>
-            <Table colCount={4} rowCount={forms.length}>
-              <Thead>
-                <Tr>
-                  <Th>
-                    <Typography variant="sigma">{formatMessage({ id: 'form-builder.table.formName', defaultMessage: 'Form Name' })}</Typography>
-                  </Th>
-                  <Th>
-                    <Typography variant="sigma">{formatMessage({ id: 'form-builder.table.submissions', defaultMessage: 'Submissions' })}</Typography>
-                  </Th>
-                  <Th>
-                    <Typography variant="sigma">{formatMessage({ id: 'form-builder.table.createdAt', defaultMessage: 'Created At' })}</Typography>
-                  </Th>
-                  <Th>
-                    <Typography variant="sigma">{formatMessage({ id: 'form-builder.table.actions', defaultMessage: 'Actions' })}</Typography>
-                  </Th>
-                </Tr>
-              </Thead>
-              <Tbody>
-                {forms.map((form) => (
-                  <Tr key={form.id}>
-                    <Td>
-                      <Flex direction="column" gap={1} alignItems="flex-start">
-                        <Typography fontWeight="bold">{form.name}</Typography>
-                        <Link as={NavLink} to={`/plugins/form-builder/forms/${form.documentId}`}>
-                          {formatMessage({ id: 'form-builder.actions.edit', defaultMessage: 'Edit form' })}
-                        </Link>
-                      </Flex>
-                    </Td>
-                    <Td>
-                      <Tag tone="secondary">{form.submissions_count}</Tag>
-                    </Td>
-                    <Td>
-                      <Typography textColor="neutral600">
-                        {new Date(form.createdAt).toLocaleDateString()}
-                      </Typography>
-                    </Td>
-                    <Td>
-                      <Flex gap={2} alignItems="center">
-                        <Button
-                          variant="secondary"
-                          startIcon={<Download />}
-                          loading={exportingId === form.documentId}
-                          disabled={exportingId === form.documentId}
-                          onClick={() => handleExport(form.documentId)}
-                        >
-                          {formatMessage({ id: 'form-builder.actions.export', defaultMessage: 'Export' })}
-                        </Button>
-                        <Button
-                          variant="tertiary"
-                          endIcon={<ArrowRight />}
-                          onClick={() => push(`/plugins/form-builder/submissions/${form.documentId}`)}
-                        >
-                          {formatMessage({ id: 'form-builder.actions.viewSubmissions', defaultMessage: 'Submissions' })}
-                        </Button>
-                        <Button
-                          variant="danger-light"
-                          startIcon={<Trash />}
-                          loading={deletingId === form.documentId}
-                          disabled={deletingId === form.documentId}
-                          onClick={() => handleDelete(form)}
-                        >
-                          {formatMessage({ id: 'form-builder.actions.delete', defaultMessage: 'Delete' })}
-                        </Button>
-                      </Flex>
-                    </Td>
-                  </Tr>
-                ))}
-              </Tbody>
-            </Table>
-          </Box>
-        )}
       </Layouts.Content>
     </Layouts.Root>
   );

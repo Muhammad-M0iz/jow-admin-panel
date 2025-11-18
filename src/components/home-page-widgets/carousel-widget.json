@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_home_page_widgets_carousel_widgets",
+  "info": {
+    "displayName": "Carousel Widget",
+    "icon": "slideshow"
+  },
+  "options": {},
+  "attributes": {
+    "slides": {
+      "type": "component",
+      "component": "shared.slide",
+      "repeatable": true
+    }
+  },
+  "config": {}
+}

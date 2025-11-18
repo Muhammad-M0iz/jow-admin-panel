@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_page_sections_quick_links",
+  "info": {
+    "displayName": "Quick Links",
+    "icon": "link"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "menu_items": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::menu-item.menu-item"
+    }
+  },
+  "config": {}
+}

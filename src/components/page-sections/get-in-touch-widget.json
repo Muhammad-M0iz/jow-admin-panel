@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_page_sections_get_in_touch_widgets",
+  "info": {
+    "displayName": "Get in Touch Widget",
+    "icon": "phone"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "contact_number": {
+      "type": "string"
+    },
+    "button_label": {
+      "type": "string"
+    },
+    "button_link": {
+      "type": "string"
+    },
+    "email": {
+      "type": "email"
+    }
+  },
+  "config": {}
+}

@@ -16,6 +16,7 @@ import {
   TextInput,
   SingleSelect,
   SingleSelectOption,
+  Grid,
 } from '@strapi/design-system';
 import { Layouts, useAuth } from '@strapi/strapi/admin';
 import { Download, ArrowLeft } from '@strapi/icons';
@@ -40,6 +41,23 @@ const FormSubmissions = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
   const token = useAuth('plugin::form-builder.form', (value) => value.token);
+
+  const contentLayoutStyles = {
+    maxWidth: '1120px',
+    margin: '0 auto',
+    display: 'grid',
+    gap: '24px',
+  };
+
+  const cardProps = {
+    background: 'neutral0',
+    padding: 5,
+    shadow: 'tableShadow',
+    hasRadius: true,
+    borderColor: 'neutral150',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+  };
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -261,8 +279,12 @@ const FormSubmissions = () => {
           subtitle={formatMessage({ id: 'form-builder.submissions.subtitle', defaultMessage: 'Track entries submitted through this form.' })}
         />
         <Layouts.Content>
-          <Box padding={8} background="neutral100" hasRadius shadow="tableShadow">
-            <Loader>{formatMessage({ id: 'form-builder.submissions.loading', defaultMessage: 'Loading submissions...' })}</Loader>
+          <Box background="neutral100" paddingTop={6} paddingBottom={10}>
+            <Box style={contentLayoutStyles}>
+              <Box {...cardProps}>
+                <Loader>{formatMessage({ id: 'form-builder.submissions.loading', defaultMessage: 'Loading submissions...' })}</Loader>
+              </Box>
+            </Box>
           </Box>
         </Layouts.Content>
       </Layouts.Root>
@@ -286,12 +308,15 @@ const FormSubmissions = () => {
           }
         />
         <Layouts.Content>
-          <Box padding={8}>
-            <EmptyStateLayout
-              icon={<Download />}
-              content={formatMessage({ id: 'form-builder.submissions.empty', defaultMessage: 'No submissions yet. Share your form to start collecting responses.' })}
-              shadow="tableShadow"
-            />
+          <Box background="neutral100" paddingTop={6} paddingBottom={10}>
+            <Box style={contentLayoutStyles}>
+              <Box {...cardProps}>
+                <EmptyStateLayout
+                  icon={<Download />}
+                  content={formatMessage({ id: 'form-builder.submissions.empty', defaultMessage: 'No submissions yet. Share your form to start collecting responses.' })}
+                />
+              </Box>
+            </Box>
           </Box>
         </Layouts.Content>
       </Layouts.Root>
@@ -341,10 +366,9 @@ const FormSubmissions = () => {
         }
       />
       <Layouts.Content>
-        <Box padding={6} background="neutral100" minHeight="100%">
-          <Box style={{ maxWidth: '1240px', margin: '0 auto' }}>
-            <Flex direction="column" gap={6}>
-              <Box padding={4} background="neutral0" hasRadius shadow="tableShadow">
+        <Box background="neutral100" paddingTop={6} paddingBottom={10}>
+          <Box style={contentLayoutStyles}>
+            <Box {...cardProps}>
               <Flex direction="column" gap={4} alignItems="stretch">
                 <TextInput
                   label={formatMessage({ id: 'form-builder.submissions.search.label', defaultMessage: 'Search responses' })}
@@ -385,83 +409,79 @@ const FormSubmissions = () => {
               </Flex>
             </Box>
 
-              {filteredSubmissions.length === 0 ? (
-                <Box padding={8} background="neutral0" hasRadius shadow="tableShadow">
-                  <EmptyStateLayout
-                    icon={<Download />}
-                    content={formatMessage({ id: 'form-builder.submissions.emptyFiltered', defaultMessage: 'No submissions match your filters.' })}
-                    action={
-                      <Button variant="secondary" onClick={handleClearFilters}>
-                        {formatMessage({ id: 'form-builder.submissions.filter.clear', defaultMessage: 'Clear filters' })}
-                      </Button>
-                    }
-                  />
-                </Box>
-              ) : (
-                <Flex gap={4} wrap="wrap" alignItems="stretch">
-                  {filteredSubmissions.map((submission) => (
-                    <Box
-                      key={submission.id}
-                      style={{ flex: '1 1 360px', minWidth: '320px', display: 'flex' }}
-                    >
-                      <Card shadow="tableShadow" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                        <CardHeader>
-                          <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
-                            <Box>
-                              <Typography variant="beta" textColor="neutral800">
-                                {new Date(submission.createdAt).toLocaleString()}
-                              </Typography>
-                              <Typography textColor="neutral500" variant="pi">
-                                {formatMessage({ id: 'form-builder.submissions.itemLabel', defaultMessage: 'Submission #{id}' }, { id: submission.id })}
-                              </Typography>
-                            </Box>
-                            <CardBadge>{submission.id}</CardBadge>
-                          </Flex>
-                        </CardHeader>
-                        <Divider />
-                        <CardBody>
-                          <Flex direction="column" gap={3} padding={2}>
-                            {form?.fields?.map((field, index) => (
-                              <React.Fragment key={field.id}>
-                                <Box>
-                                  <Typography fontWeight="bold" textColor="neutral700" variant="epsilon">
-                                    {field.label}
-                                  </Typography>
-                                  <Box paddingTop={2}>
-                                    {formatValue(submission.data?.[field.id], field.type)}
-                                  </Box>
-                                </Box>
-                                {index < (form?.fields?.length ?? 0) - 1 && <Divider />}
-                              </React.Fragment>
-                            ))}
-
-                            {submission.attachments?.length > 0 && (
-                              <Box paddingTop={2}>
-                                <Divider />
+            {filteredSubmissions.length === 0 ? (
+              <Box {...cardProps}>
+                <EmptyStateLayout
+                  icon={<Download />}
+                  content={formatMessage({ id: 'form-builder.submissions.emptyFiltered', defaultMessage: 'No submissions match your filters.' })}
+                  action={
+                    <Button variant="secondary" onClick={handleClearFilters}>
+                      {formatMessage({ id: 'form-builder.submissions.filter.clear', defaultMessage: 'Clear filters' })}
+                    </Button>
+                  }
+                />
+              </Box>
+            ) : (
+              <Grid.Root gap={4}>
+                {filteredSubmissions.map((submission) => (
+                  <Grid.Item key={submission.id} col={6}>
+                    <Card shadow="tableShadow" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                      <CardHeader>
+                        <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
+                          <Box>
+                            <Typography variant="beta" textColor="neutral800">
+                              {new Date(submission.createdAt).toLocaleString()}
+                            </Typography>
+                            <Typography textColor="neutral500" variant="pi">
+                              {formatMessage({ id: 'form-builder.submissions.itemLabel', defaultMessage: 'Submission #{id}' }, { id: submission.id })}
+                            </Typography>
+                          </Box>
+                          <CardBadge>{submission.id}</CardBadge>
+                        </Flex>
+                      </CardHeader>
+                      <Divider />
+                      <CardBody>
+                        <Flex direction="column" gap={3} padding={2}>
+                          {form?.fields?.map((field, index) => (
+                            <React.Fragment key={field.id}>
+                              <Box>
                                 <Typography fontWeight="bold" textColor="neutral700" variant="epsilon">
-                                  {formatMessage({ id: 'form-builder.submissions.attachments', defaultMessage: 'Attachments' })}
+                                  {field.label}
                                 </Typography>
-                                <Flex direction="column" gap={2} paddingTop={2}>
-                                  {submission.attachments.map((attachment) => (
-                                    <Link key={attachment.id} href={attachment.url} isExternal>
-                                      <Flex gap={2} alignItems="center">
-                                        <Download />
-                                        <Typography>{attachment.name}</Typography>
-                                        <Tag tone="neutral" size="S">{attachment.mime}</Tag>
-                                      </Flex>
-                                    </Link>
-                                  ))}
-                                </Flex>
+                                <Box paddingTop={2}>
+                                  {formatValue(submission.data?.[field.id], field.type)}
+                                </Box>
                               </Box>
-                            )}
-                          </Flex>
-                        </CardBody>
-                      </Card>
-                    </Box>
-                  ))}
-                </Flex>
-              )}
-            </Flex>
+                              {index < (form?.fields?.length ?? 0) - 1 && <Divider />}
+                            </React.Fragment>
+                          ))}
+
+                          {submission.attachments?.length > 0 && (
+                            <Box paddingTop={2}>
+                              <Divider />
+                              <Typography fontWeight="bold" textColor="neutral700" variant="epsilon">
+                                {formatMessage({ id: 'form-builder.submissions.attachments', defaultMessage: 'Attachments' })}
+                              </Typography>
+                              <Flex direction="column" gap={2} paddingTop={2}>
+                                {submission.attachments.map((attachment) => (
+                                  <Link key={attachment.id} href={attachment.url} isExternal>
+                                    <Flex gap={2} alignItems="center">
+                                      <Download />
+                                      <Typography>{attachment.name}</Typography>
+                                      <Tag tone="neutral" size="S">{attachment.mime}</Tag>
+                                    </Flex>
+                                  </Link>
+                                ))}
+                              </Flex>
+                            </Box>
+                          )}
+                        </Flex>
+                      </CardBody>
+                    </Card>
+                  </Grid.Item>
+                ))}
+              </Grid.Root>
+            )}
           </Box>
         </Box>
       </Layouts.Content>

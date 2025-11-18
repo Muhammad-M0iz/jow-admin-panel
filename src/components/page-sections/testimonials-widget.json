@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_page_sections_testimonials_widgets",
+  "info": {
+    "displayName": "Testimonials Widget",
+    "icon": "emotionHappy"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "testimonials": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::testimonial.testimonial"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_shared_contact_details",
+  "info": {
+    "displayName": "contact details"
+  },
+  "options": {},
+  "attributes": {
+    "number": {
+      "type": "string"
+    },
+    "email": {
+      "type": "email"
+    },
+    "location": {
+      "type": "string"
+    }
+  },
+  "config": {}
+}

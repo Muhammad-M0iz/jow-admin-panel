@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_shared_contact_entries",
+  "info": {
+    "displayName": "Contact Entry",
+    "icon": "phone"
+  },
+  "options": {},
+  "attributes": {
+    "department": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "api::department.department"
+    }
+  },
+  "config": {}
+}

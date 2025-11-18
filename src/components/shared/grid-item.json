@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_shared_grid_items",
+  "info": {
+    "displayName": "Grid Item",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "item_title": {
+      "type": "string",
+      "required": true
+    },
+    "item_subtitle": {
+      "type": "string"
+    },
+    "item_link": {
+      "type": "string"
+    },
+    "photo": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images",
+        "files"
+      ]
+    }
+  },
+  "config": {}
+}
