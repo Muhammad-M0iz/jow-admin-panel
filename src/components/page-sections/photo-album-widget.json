@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_page_sections_photo_album_widgets",
+  "info": {
+    "displayName": "Photo Album Widget",
+    "icon": "picture"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "photo_albums": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::photo-album.photo-album"
+    }
+  },
+  "config": {}
+}

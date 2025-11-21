@@ -47,7 +47,8 @@
         "home-page-widgets.carousel-widget",
         "page-sections.rich-text-block",
         "page-sections.important-links-widget",
-        "page-sections.item-grid-block"
+        "page-sections.item-grid-block",
+        "home-page-widgets.announcements"
       ]
     }
   }

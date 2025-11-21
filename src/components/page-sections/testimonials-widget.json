@@ -6,13 +6,6 @@
   },
   "options": {},
   "attributes": {
-    "title": {
-      "type": "string",
-      "required": true
-    },
-    "subtitle": {
-      "type": "string"
-    },
     "testimonials": {
       "type": "relation",
       "relation": "oneToMany",

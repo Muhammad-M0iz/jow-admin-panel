@@ -35,7 +35,10 @@
         "page-sections.faculty-widget",
         "home-page-widgets.news-feed-widget",
         "home-page-widgets.events-widget",
-        "page-sections.quick-links"
+        "page-sections.quick-links",
+        "page-sections.video",
+        "page-sections.photo-album-widget",
+        "page-sections.downloads"
       ]
     },
     "children": {

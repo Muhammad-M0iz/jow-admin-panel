@@ -1,5 +1,20 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface HomePageWidgetsAnnouncements extends Struct.ComponentSchema {
+  collectionName: 'components_home_page_widgets_announcements_s';
+  info: {
+    displayName: 'Announcement Widget';
+    icon: 'bell';
+  };
+  attributes: {
+    announcements: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::announcement.announcement'
+    >;
+    title: Schema.Attribute.String;
+  };
+}
+
 export interface HomePageWidgetsCarouselWidget extends Struct.ComponentSchema {
   collectionName: 'components_home_page_widgets_carousel_widgets';
   info: {
@@ -60,8 +75,6 @@ export interface HomePageWidgetsNewsFeedWidget extends Struct.ComponentSchema {
     displayName: 'News Feed Widget';
   };
   attributes: {
-    announcements_links: Schema.Attribute.Component<'shared.link', true>;
-    announcements_title: Schema.Attribute.String;
     featured_news: Schema.Attribute.Relation<
       'oneToMany',
       'api::news-article.news-article'
@@ -79,6 +92,18 @@ export interface HomePageWidgetsStatisticsWidget
   };
   attributes: {
     stats: Schema.Attribute.Component<'shared.stat-item', true>;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface PageSectionsDownloads extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_downloads';
+  info: {
+    displayName: 'Downloads';
+    icon: 'arrowDown';
+  };
+  attributes: {
+    downloads: Schema.Attribute.Relation<'oneToMany', 'api::download.download'>;
     title: Schema.Attribute.String;
   };
 }
@@ -156,6 +181,21 @@ export interface PageSectionsItemGridBlock extends Struct.ComponentSchema {
   };
 }
 
+export interface PageSectionsPhotoAlbumWidget extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_photo_album_widgets';
+  info: {
+    displayName: 'Photo Album Widget';
+    icon: 'picture';
+  };
+  attributes: {
+    photo_albums: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::photo-album.photo-album'
+    >;
+    title: Schema.Attribute.String;
+  };
+}
+
 export interface PageSectionsQuickLinks extends Struct.ComponentSchema {
   collectionName: 'components_page_sections_quick_links';
   info: {
@@ -189,12 +229,22 @@ export interface PageSectionsTestimonialsWidget extends Struct.ComponentSchema {
     icon: 'emotionHappy';
   };
   attributes: {
-    subtitle: Schema.Attribute.String;
     testimonials: Schema.Attribute.Relation<
       'oneToMany',
       'api::testimonial.testimonial'
     >;
-    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface PageSectionsVideo extends Struct.ComponentSchema {
+  collectionName: 'components_page_sections_videos';
+  info: {
+    displayName: 'Video';
+    icon: 'monitor';
+  };
+  attributes: {
+    title: Schema.Attribute.String;
+    videos: Schema.Attribute.Relation<'oneToMany', 'api::video.video'>;
   };
 }
 
@@ -281,20 +331,24 @@ export interface SharedStatItem extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export module Public {
     export interface ComponentSchemas {
+      'home-page-widgets.announcements': HomePageWidgetsAnnouncements;
       'home-page-widgets.carousel-widget': HomePageWidgetsCarouselWidget;
       'home-page-widgets.events-widget': HomePageWidgetsEventsWidget;
       'home-page-widgets.hero-section': HomePageWidgetsHeroSection;
       'home-page-widgets.message-widget': HomePageWidgetsMessageWidget;
       'home-page-widgets.news-feed-widget': HomePageWidgetsNewsFeedWidget;
       'home-page-widgets.statistics-widget': HomePageWidgetsStatisticsWidget;
+      'page-sections.downloads': PageSectionsDownloads;
       'page-sections.faculty-widget': PageSectionsFacultyWidget;
       'page-sections.featured-image': PageSectionsFeaturedImage;
       'page-sections.get-in-touch-widget': PageSectionsGetInTouchWidget;
       'page-sections.important-links-widget': PageSectionsImportantLinksWidget;
       'page-sections.item-grid-block': PageSectionsItemGridBlock;
+      'page-sections.photo-album-widget': PageSectionsPhotoAlbumWidget;
       'page-sections.quick-links': PageSectionsQuickLinks;
       'page-sections.rich-text-block': PageSectionsRichTextBlock;
       'page-sections.testimonials-widget': PageSectionsTestimonialsWidget;
+      'page-sections.video': PageSectionsVideo;
       'shared.contact-details': SharedContactDetails;
       'shared.contact-entry': SharedContactEntry;
       'shared.grid-item': SharedGridItem;

@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_page_sections_downloads",
+  "info": {
+    "displayName": "Downloads",
+    "icon": "arrowDown"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "downloads": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::download.download"
+    }
+  },
+  "config": {}
+}

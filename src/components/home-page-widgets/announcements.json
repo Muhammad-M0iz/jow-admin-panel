@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_home_page_widgets_announcements_s",
+  "info": {
+    "displayName": "Announcement Widget",
+    "icon": "bell"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "announcements": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::announcement.announcement"
+    }
+  },
+  "config": {}
+}

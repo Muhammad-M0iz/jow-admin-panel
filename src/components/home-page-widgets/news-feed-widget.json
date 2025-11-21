@@ -13,14 +13,6 @@
       "type": "relation",
       "relation": "oneToMany",
       "target": "api::news-article.news-article"
-    },
-    "announcements_title": {
-      "type": "string"
-    },
-    "announcements_links": {
-      "type": "component",
-      "component": "shared.link",
-      "repeatable": true
     }
   },
   "config": {}

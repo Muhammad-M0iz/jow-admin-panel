@@ -24,7 +24,7 @@
       },
       "required": true
     },
-    "author_details": {
+    "designation": {
       "type": "string",
       "pluginOptions": {
         "i18n": {
@@ -33,14 +33,14 @@
       }
     },
     "body": {
-      "type": "text",
+      "type": "string",
       "pluginOptions": {
         "i18n": {
           "localized": true
         }
       }
     },
-    "video": {
+    "photo": {
       "type": "media",
       "pluginOptions": {
         "i18n": {
@@ -50,9 +50,7 @@
       "multiple": false,
       "allowedTypes": [
         "images",
-        "files",
-        "videos",
-        "audios"
+        "files"
       ]
     }
   }

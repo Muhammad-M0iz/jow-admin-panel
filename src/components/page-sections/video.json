@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_page_sections_videos",
+  "info": {
+    "displayName": "Video",
+    "icon": "monitor"
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string"
+    },
+    "videos": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::video.video"
+    }
+  },
+  "config": {}
+}

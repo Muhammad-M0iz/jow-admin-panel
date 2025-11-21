@@ -72,11 +72,11 @@ const populateQuery = {
       'page-sections.testimonials-widget': {
         populate: {
           testimonials: {
-            fields: ['id', 'author_name', 'author_details', 'body'],
+            fields: ['id', 'author_name','designation', 'body'],
             populate: {
-              video: {
-                fields: ['id', 'url', 'name'],
-              },
+              photo:{
+                fields: ['id', 'url', 'alternativeText'],
+              }
             },
           },
         },
@@ -94,6 +94,70 @@ const populateQuery = {
           },
         },
       },
+"home-page-widgets.events-widget":{
+          populate: {
+          featured_events: { // RELATION, so 'fields' is OKAY
+            fields: ['id', 'title', 'slug', 'event_date', 'location','body'],
+            populate: {
+              featured_image: {
+                fields: ['id', 'url', 'alternativeText'],
+              },
+            },
+          },
+        },
+},
+'home-page-widgets.news-feed-widget': {
+        fields: ['title'],
+        populate: {
+          featured_news: {
+            fields: ['id', 'title', 'body', 'slug', 'date','category'],
+            populate: {
+              cover_image: {
+                fields: ['id', 'url', 'alternativeText'],
+              },
+              }
+            }
+        }
+      },
+      'page-sections.video': {
+        fields: ['id', 'title'],
+        populate: {
+          videos: {
+            fields: ['id', 'title', 'description'],
+            populate: {
+              video_file: {
+                fields: ['id', 'url', 'name'],
+              },
+            },
+          },
+        },
+      },
+      'page-sections.photo-album-widget': {
+        fields: ['id', 'title'],
+        populate: {
+          photo_albums: {
+            fields: ['id', 'title', 'slug', 'description'],
+            populate: {
+              photos: {
+                fields: ['id', 'url', 'alternativeText', 'caption'],
+              },
+            },
+          },
+        },
+      },
+'page-sections.downloads':{
+  fields: ['id', 'title'],
+  populate:{
+    downloads:{
+      fields: ['id', 'title'],
+      populate:{
+        file:{
+          fields: ['id', 'url','name'],
+        }
+      }
+    }
+  }
+},
       // --- Faculty Widget ---
 'page-sections.faculty-widget': {
         // NO 'fields' array here. 'title' and 'subtitle' are returned by default.

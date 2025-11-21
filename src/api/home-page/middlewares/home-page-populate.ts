@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { populate } from 'dotenv';
 
 /**
  * This is the specific, nested populate query for the Home Page.
@@ -49,10 +50,7 @@ const populateQuery = {
                 fields: ['id', 'url', 'alternativeText'],
               },
             },
-          },
-          announcements_links: { // This is a component-in-a-component
-            fields: ['id', 'label', 'url'], // Added 'id'
-          },
+          }
         },
       },
 
@@ -105,6 +103,13 @@ const populateQuery = {
         populate: {},
       },
 
+    "home-page-widgets.announcements":{
+      populate:{
+        announcements:{
+          fields:['id','date','title','subtitle'],
+        }
+      }
+    },
       // --- Events Widget ---
       'home-page-widgets.events-widget': {
         // NO 'fields' array here.
