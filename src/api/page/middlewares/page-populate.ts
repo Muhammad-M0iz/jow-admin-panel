@@ -49,7 +49,7 @@ const populateQuery = {
             fields: ['id', 'item_title', 'item_subtitle', 'item_link'],
           },
           featured_programs: {
-            fields: ['id', 'title', 'slug'],
+            fields: ['id', 'title', 'link'],
           },
         },
       },
@@ -97,7 +97,7 @@ const populateQuery = {
 "home-page-widgets.events-widget":{
           populate: {
           featured_events: { // RELATION, so 'fields' is OKAY
-            fields: ['id', 'title', 'slug', 'event_date', 'location','body'],
+            fields: ['id', 'title', 'link', 'event_date', 'location','body'],
             populate: {
               featured_image: {
                 fields: ['id', 'url', 'alternativeText'],
@@ -110,7 +110,7 @@ const populateQuery = {
         fields: ['title'],
         populate: {
           featured_news: {
-            fields: ['id', 'title', 'body', 'slug', 'date','category'],
+            fields: ['id', 'title', 'body', 'link', 'date','category'],
             populate: {
               cover_image: {
                 fields: ['id', 'url', 'alternativeText'],

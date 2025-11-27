@@ -5,8 +5,21 @@ import PDFDocument from 'pdfkit';
 const { ApplicationError, ValidationError } = errors;
 
 const createExportService = ({ strapi, formService }) => {
-  const formatExcelValue = (value, fieldType) => {
-    if (value === null || value === undefined) return '';
+  const parseRepeaterData = (value) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const formatSimpleValue = (value, fieldType) => {
+    if (value === null || value === undefined || value === '') return '';
 
     switch (fieldType) {
       case 'boolean':
@@ -15,56 +28,68 @@ const createExportService = ({ strapi, formService }) => {
         return new Date(value).toLocaleDateString();
       case 'datetime':
         return new Date(value).toLocaleString();
+      case 'time':
+        return String(value);
       case 'upload':
         if (Array.isArray(value)) {
           return value.map((file) => file.name).join(', ');
         }
-        return value.name || '';
-      case 'json':
-        return JSON.stringify(value);
+        return value.name || value.url || '';
+      case 'select':
+      case 'radio':
+      case 'multiselect':
+        if (Array.isArray(value)) {
+           return value.map(v => (typeof v === 'object' ? (v.label || v.value) : v)).join(', ');
+        }
+        if (typeof value === 'object') {
+          return value.label || value.value || '';
+        }
+        return String(value);
       default:
+        // Prevent printing "[object Object]"
+        if (typeof value === 'object') return ''; 
         return String(value);
     }
   };
 
-  const formatPdfValue = (value, fieldType) => {
-    if (value === null || value === undefined) {
-      return '-';
+  // 2. Format specifically for Excel (Flattening repeaters)
+  const formatExcelValue = (rawValue, field) => {
+    // Handle Repeater Fields
+    if (field.type === 'repeater') {
+      // 1. Parse the string data into an array
+      const value = parseRepeaterData(rawValue);
+      
+      if (value.length > 0) {
+        const childFields = field.childFields || [];
+        
+        return value.map((row, index) => {
+
+          const rowDetails = childFields.map((child) => {
+            const childValue = row[child.id]; 
+            const formattedChild = formatSimpleValue(childValue, child.type);
+            
+            return `${child.label || child.id}: ${formattedChild}`;
+          }).join(' | '); 
+
+          return `${index + 1}. ${rowDetails}`;
+        }).join('\n');
+      }
+      return ''; 
     }
 
-    switch (fieldType) {
-      case 'boolean':
-        return value ? 'Yes' : 'No';
-      case 'date':
-        return new Date(value).toLocaleDateString();
-      case 'datetime':
-        return new Date(value).toLocaleString();
-      case 'upload':
-        if (Array.isArray(value)) {
-          return value
-            .map((file) => `${file.name}${file.mime ? ` (${file.mime})` : ''}`)
-            .join('\n');
-        }
-        return value?.name || '-';
-      case 'json':
-        try {
-          return JSON.stringify(value, null, 2);
-        } catch (err) {
-          return String(value);
-        }
-      default:
-        if (Array.isArray(value)) {
-          return value.join(', ');
-        }
-        if (typeof value === 'object') {
-          try {
-            return JSON.stringify(value, null, 2);
-          } catch (err) {
-            return String(value);
-          }
-        }
-        return String(value);
-    }
+    return formatSimpleValue(rawValue, field.type);
+  };
+
+  const getFlattenedFields = (fields) => {
+    let flat = [];
+    (fields || []).forEach((field) => {
+      if (field.type === 'section') {
+        flat = [...flat, ...getFlattenedFields(field.childFields)];
+      } else {
+        flat.push(field);
+      }
+    });
+    return flat;
   };
 
   const generatePdfBuffer = (form, submissions) =>
@@ -76,90 +101,132 @@ const createExportService = ({ strapi, formService }) => {
       document.on('end', () => resolve(Buffer.concat(chunks)));
       document.on('error', reject);
 
-      document.font('Helvetica-Bold').fontSize(18).text(form.name || 'Form submissions', {
-        align: 'center',
-      });
+      const renderFieldToPdf = (field, submissionData, indentLevel = 0) => {
+        const indent = 16 + (indentLevel * 10);
+        if (field.type === 'section') {
+          document.moveDown(0.5);
+          document
+            .font('Helvetica-Bold')
+            .fontSize(12)
+            .fillColor('#2c3e50')
+            .text(field.label || 'Section', { indent: indent - 5 });
+          
+          document.moveDown(0.2);
+
+          (field.childFields || []).forEach(child => {
+            renderFieldToPdf(child, submissionData, indentLevel + 1);
+          });
+          return;
+        }
+
+        const rawValue = submissionData?.[field.id];
+
+        document
+          .font('Helvetica-Bold')
+          .fontSize(11)
+          .fillColor('#111111')
+          .text(field.label || 'Untitled Field', { indent });
+
+        if (field.type === 'repeater') {
+          const value = parseRepeaterData(rawValue);
+
+          if (value.length > 0) {
+            const childFields = field.childFields || [];
+
+            value.forEach((row, rowIndex) => {
+              document.moveDown(0.2);
+              document
+                .font('Helvetica-Oblique')
+                .fontSize(9)
+                .fillColor('#555555')
+                .text(`Entry #${rowIndex + 1}`, { indent: indent + 10 });
+
+              childFields.forEach((child) => {
+                const childValue = row[child.id];
+                const formattedChild = formatSimpleValue(childValue, child.type);
+                
+                document
+                  .font('Helvetica-Bold')
+                  .fontSize(10)
+                  .fillColor('#333333')
+                  .text(`${child.label || child.id}: `, { indent: indent + 20, continued: true })
+                  .font('Helvetica')
+                  .text(formattedChild || '-', { continued: false });
+              });
+            });
+            document.moveDown(0.3);
+          } else {
+            document
+              .font('Helvetica-Oblique')
+              .fontSize(10)
+              .fillColor('#888888')
+              .text('(No entries)', { indent: indent + 10 });
+            document.moveDown(0.3);
+          }
+        } 
+        else {
+          const formattedValue = formatSimpleValue(rawValue, field.type);
+          document
+            .font('Helvetica')
+            .fontSize(10)
+            .fillColor('#333333')
+            .text(formattedValue || '-', { indent: indent })
+            .moveDown(0.3);
+        }
+      };
+
+      document.font('Helvetica-Bold').fontSize(18).text(form.name || 'Form Export', { align: 'center' });
       document.moveDown(0.5);
 
       document
         .font('Helvetica')
-        .fontSize(11)
-        .fillColor('#444444')
-        .text(`Exported: ${new Date().toLocaleString()}`);
-      document.text(`Total submissions: ${submissions.length}`).moveDown(1);
+        .fontSize(10)
+        .fillColor('#666666')
+        .text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
+      
+      document.moveDown(1);
 
       if (!submissions.length) {
-        document
-          .moveDown(1)
-          .font('Helvetica')
-          .fontSize(12)
-          .fillColor('#333333')
-          .text('No submissions available for export.');
-
+        document.text('No submissions found.');
         document.end();
         return;
       }
 
       submissions.forEach((submission, index) => {
         document
+          .rect(40, document.y, 515, 20)
+          .fill('#f0f0f0');
+        
+        document.fillColor('#000000');
+
+        document
           .font('Helvetica-Bold')
-          .fontSize(13)
-          .fillColor('#111111')
-          .text(`Submission #${submission.id}`, { continued: false });
+          .fontSize(12)
+          .text(`Submission #${submission.id}`, 45, document.y - 15, { continued: true });
+        
         document
           .font('Helvetica')
           .fontSize(10)
-          .fillColor('#666666')
-          .text(new Date(submission.createdAt).toLocaleString());
-        document.moveDown(0.4);
+          .text(`  |  ${new Date(submission.createdAt).toLocaleString()}`, { align: 'right' });
 
+        document.moveDown(1);
+
+        // --- Render Fields ---
         (form.fields || []).forEach((field) => {
-          document
-            .font('Helvetica-Bold')
-            .fontSize(11)
-            .fillColor('#111111')
-            .text(field.label);
-
-          const formattedValue = formatPdfValue(submission.data?.[field.id], field.type);
-          document
-            .font('Helvetica')
-            .fontSize(10)
-            .fillColor('#333333')
-            .text(formattedValue, {
-              indent: 16,
-            })
-            .moveDown(0.3);
+          if (document.y > 700) document.addPage();
+          renderFieldToPdf(field, submission.data);
         });
 
-        if (submission.attachments?.length) {
-          document
-            .font('Helvetica-Bold')
-            .fontSize(11)
-            .fillColor('#111111')
-            .text('Attachments');
-
-          submission.attachments.forEach((attachment) => {
-            const line = `${attachment.name}${attachment.mime ? ` (${attachment.mime})` : ''}`;
-            document
-              .font('Helvetica')
-              .fontSize(10)
-              .fillColor('#333333')
-              .text(line, { indent: 16 })
-              .moveDown(0.1);
-          });
-        }
-
+        // --- Separator ---
         if (index < submissions.length - 1) {
-          document.moveDown(0.6);
-          const lineY = document.y;
-          const { left, right } = document.page.margins;
+          document.moveDown(1);
           document
-            .moveTo(left, lineY)
-            .lineTo(document.page.width - right, lineY)
-            .lineWidth(0.5)
-            .strokeColor('#DDDDDD')
+            .moveTo(40, document.y)
+            .lineTo(555, document.y)
+            .lineWidth(1)
+            .strokeColor('#cccccc')
             .stroke();
-          document.moveDown(0.8);
+          document.moveDown(1);
         }
       });
 
@@ -168,10 +235,8 @@ const createExportService = ({ strapi, formService }) => {
 
   const exportSubmissions = async ({ formId, format }) => {
     const requestedFormat = (format || 'xlsx').toLowerCase();
-    if (!['xlsx', 'pdf'].includes(requestedFormat)) {
-      throw new ValidationError('Unsupported export format');
-    }
-
+    
+    // 1. Fetch Data
     const submissions = await strapi.documents('plugin::form-builder.submission').findMany({
       filters: { form: { documentId: formId } },
       populate: ['attachments'],
@@ -179,86 +244,55 @@ const createExportService = ({ strapi, formService }) => {
     });
 
     const form = await formService.findFormById(formId);
+    if (!form) throw new ApplicationError('Form not found');
 
-    if (!form) {
-      throw new ApplicationError('Form not found');
-    }
-
+    // 2. PDF Export
     if (requestedFormat === 'pdf') {
       const pdfBuffer = await generatePdfBuffer(form, submissions);
-
       return {
         buffer: pdfBuffer,
         contentType: 'application/pdf',
-        filename: `${form.name}-submissions-${new Date().toISOString().split('T')[0]}.pdf`,
+        filename: `${form.name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`,
       };
     }
 
-    const headers = ['Submission ID', 'Submission Date', ...form.fields.map((field) => field.label)];
+    // 3. Excel Export
+    const flattenedFields = getFlattenedFields(form.fields);
+    const headers = ['ID', 'Date', ...flattenedFields.map((field) => field.label || field.id)];
 
     const data = submissions.map((submission) => {
       const row = {
-        'Submission ID': submission.id,
-        'Submission Date': new Date(submission.createdAt).toLocaleString(),
+        'ID': submission.id,
+        'Date': new Date(submission.createdAt).toLocaleString(),
       };
 
-      form.fields.forEach((field) => {
-        const value = submission.data[field.id];
-        row[field.label] = formatExcelValue(value, field.type);
+      flattenedFields.forEach((field) => {
+        const value = submission.data?.[field.id];
+        // Use label as key for Excel column
+        row[field.label || field.id] = formatExcelValue(value, field);
       });
 
       return row;
     });
 
     const workbook = xlsx.utils.book_new();
-    const worksheet = xlsx.utils.json_to_sheet(data, {
-      header: headers,
-    });
+    const worksheet = xlsx.utils.json_to_sheet(data, { header: headers });
 
-    worksheet['!cols'] = headers.map((header) => ({
-      wch: Math.max(header.length, 20),
-    }));
-
-    const headerRange = xlsx.utils.decode_range(worksheet['!ref']);
-    for (let col = headerRange.s.c; col <= headerRange.e.c; col++) {
-      const cellRef = xlsx.utils.encode_cell({ r: 0, c: col });
-      worksheet[cellRef].s = {
-        font: { bold: true },
-        fill: { fgColor: { rgb: 'EFEFEF' } },
-        alignment: { horizontal: 'center' },
-      };
-    }
+    // Formatting widths
+    worksheet['!cols'] = headers.map(() => ({ wch: 30 }));
 
     xlsx.utils.book_append_sheet(workbook, worksheet, 'Submissions');
-
-    const summaryData = [
-      ['Form Name', form.name],
-      ['Total Submissions', submissions.length],
-      ['Export Date', new Date().toLocaleString()],
-      ['Fields', form.fields.length],
-    ];
-
-    const summarySheet = xlsx.utils.aoa_to_sheet(summaryData);
-    xlsx.utils.book_append_sheet(workbook, summarySheet, 'Summary');
-
-    const buffer = xlsx.write(workbook, {
-      type: 'buffer',
-      bookType: 'xlsx',
-      bookSST: false,
-      compression: true,
-    });
+    const buffer = xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
     return {
       buffer,
       contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      filename: `${form.name}-submissions-${new Date().toISOString().split('T')[0]}.xlsx`,
+      filename: `${form.name}_export.xlsx`,
     };
   };
 
   return {
     exportSubmissions,
-    generatePdfBuffer,
-    formatPdfValue,
   };
 };
 

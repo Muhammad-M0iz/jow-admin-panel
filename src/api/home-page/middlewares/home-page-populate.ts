@@ -44,7 +44,7 @@ const populateQuery = {
         // NO 'fields' array here.
         populate: {
           featured_news: { // This is a RELATION, so 'fields' is OKAY here.
-            fields: ['id', 'title', 'slug', 'date'],
+            fields: ['id', 'title', 'link', 'date'],
             populate: {
               cover_image: {
                 fields: ['id', 'url', 'alternativeText'],
@@ -79,7 +79,7 @@ const populateQuery = {
         // NO 'fields' array here.
         populate: {
           featured_programs: { // RELATION, so 'fields' is OKAY
-            fields: ['id', 'title', 'slug'],
+            fields: ['id', 'title', 'link'],
             populate: {
               featured_image: {
                 fields: ['id', 'url', 'alternativeText'],
@@ -115,7 +115,7 @@ const populateQuery = {
         // NO 'fields' array here.
         populate: {
           featured_events: { // RELATION, so 'fields' is OKAY
-            fields: ['id', 'title', 'slug', 'event_date', 'location'],
+            fields: ['id', 'title', 'link', 'event_date', 'location'],
             populate: {
               featured_image: {
                 fields: ['id', 'url', 'alternativeText'],

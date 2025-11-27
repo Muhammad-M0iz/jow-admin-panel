@@ -24,9 +24,13 @@
       },
       "required": true
     },
-    "slug": {
-      "type": "uid",
-      "targetField": "title"
+    "link": {
+      "type": "string",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "body": {
       "type": "blocks",

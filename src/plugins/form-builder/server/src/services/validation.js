@@ -28,6 +28,14 @@ export const validateField = (value, field) => {
         }
         break;
       }
+      case 'cnic': {
+        // Pakistani CNIC: 5 digits - 7 digits - 1 digit (e.g. 12345-1234567-1)
+        const cnicRegex = /^\d{5}-\d{7}-\d{1}$/;
+        if (!cnicRegex.test(value)) {
+          throw new ValidationError(`${field.label} must be a valid Pakistani CNIC (format: 12345-1234567-1)`);
+        }
+        break;
+      }
       case 'url':
         try {
           new URL(value);
@@ -80,6 +88,74 @@ export const validateField = (value, field) => {
         break;
       case 'upload':
         break;
+      case 'repeater': {
+        // Repeater value should be an array of row objects
+        if (!Array.isArray(value)) {
+          throw new ValidationError(`${field.label} must be an array of entries`);
+        }
+        const childFields = field.childFields || [];
+        // Validate each row
+        value.forEach((row, rowIndex) => {
+          if (!row || typeof row !== 'object') {
+            throw new ValidationError(`${field.label} row ${rowIndex + 1} is invalid`);
+          }
+          // Validate each child field in the row
+          childFields.forEach((childField) => {
+            const childValue = row[childField.id];
+            const childLabel = `${field.label} → Row ${rowIndex + 1} → ${childField.label || childField.id}`;
+            // Check required
+            if (childField.required && (childValue === undefined || childValue === null || childValue === '')) {
+              throw new ValidationError(`${childLabel} is required`);
+            }
+            // Type-specific validation for child fields
+            if (childValue) {
+              switch (childField.type) {
+                case 'email': {
+                  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                  if (!emailRegex.test(childValue)) {
+                    throw new ValidationError(`${childLabel} must be a valid email`);
+                  }
+                  break;
+                }
+                case 'number':
+                  if (isNaN(childValue)) {
+                    throw new ValidationError(`${childLabel} must be a number`);
+                  }
+                  break;
+                case 'phone': {
+                  const phoneRegex = /^\+?[\d\s-]+$/;
+                  if (!phoneRegex.test(childValue)) {
+                    throw new ValidationError(`${childLabel} must be a valid phone number`);
+                  }
+                  break;
+                }
+                case 'cnic': {
+                  const cnicRegex = /^\d{5}-\d{7}-\d{1}$/;
+                  if (!cnicRegex.test(childValue)) {
+                    throw new ValidationError(`${childLabel} must be a valid CNIC (format: 12345-1234567-1)`);
+                  }
+                  break;
+                }
+                case 'date': {
+                  const dateValue = new Date(childValue);
+                  if (isNaN(dateValue.getTime())) {
+                    throw new ValidationError(`${childLabel} must be a valid date`);
+                  }
+                  break;
+                }
+                case 'select':
+                  if (childField.options && !childField.options.includes(childValue)) {
+                    throw new ValidationError(`${childLabel} must be one of the provided options`);
+                  }
+                  break;
+                default:
+                  break;
+              }
+            }
+          });
+        });
+        break;
+      }
       default:
         break;
     }

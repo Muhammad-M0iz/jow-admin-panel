@@ -116,6 +116,20 @@ const FormSubmissions = () => {
     fetchForm();
   }, [fetchSubmissions, fetchForm]);
 
+  // --- Helper to parse potentially stringified JSON arrays (Repeater Data) ---
+  const safeParse = (value) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  };
+
   const filteredSubmissions = useMemo(() => {
     if (!submissions.length) {
       return [];
@@ -152,21 +166,15 @@ const FormSubmissions = () => {
       if (normalizedTerm) {
         const createdAtString = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString().toLowerCase() : '';
         const idMatch = String(submission.id).toLowerCase().includes(normalizedTerm);
-        const fieldValues = form?.fields?.map((field) => submission.data?.[field.id]) ?? Object.values(submission.data || {});
+        
+        // Flatten data for search (handling stringified JSON from repeaters)
+        const fieldValues = Object.values(submission.data || {});
+        
         const fieldMatch = fieldValues.some((value) => {
-          if (value === null || value === undefined) {
-            return false;
+          if (value === null || value === undefined) return false;
+          if (typeof value === 'object' || (typeof value === 'string' && value.startsWith('['))) {
+             return JSON.stringify(value).toLowerCase().includes(normalizedTerm);
           }
-
-          if (typeof value === 'object') {
-            try {
-              return JSON.stringify(value).toLowerCase().includes(normalizedTerm);
-            } catch (error) {
-              console.error('Failed to stringify submission value', error);
-              return false;
-            }
-          }
-
           return String(value).toLowerCase().includes(normalizedTerm);
         });
 
@@ -175,7 +183,7 @@ const FormSubmissions = () => {
 
       return matchesTerm && matchesDate;
     });
-  }, [submissions, searchTerm, dateFilter, form]);
+  }, [submissions, searchTerm, dateFilter]);
 
   const hasFilters = searchInput.trim().length > 0 || dateFilter !== 'all';
 
@@ -224,8 +232,10 @@ const FormSubmissions = () => {
     }
   }, [token, toggleNotification, formatMessage, formId, formName]);
 
-  const formatValue = (value, fieldType) => {
-    if (value === null || value === undefined) return '-';
+  // --- Render Functions ---
+
+  const renderSimpleValue = (value, fieldType) => {
+    if (value === null || value === undefined || value === '') return '-';
 
     switch (fieldType) {
       case 'boolean':
@@ -236,19 +246,6 @@ const FormSubmissions = () => {
         return new Date(value).toLocaleString();
       case 'time':
         return value;
-      case 'json':
-        return (
-          <Box
-            as="pre"
-            padding={4}
-            background="neutral100"
-            hasRadius
-            overflow="auto"
-            maxHeight="18rem"
-          >
-            {JSON.stringify(value, null, 2)}
-          </Box>
-        );
       case 'upload':
         if (Array.isArray(value)) {
           return value.map((file, index) => (
@@ -259,16 +256,108 @@ const FormSubmissions = () => {
             </Link>
           ));
         }
-        return (
-          <Link href={value.url} isExternal>
-            <Flex gap={2} alignItems="center">
-              <Download /> {value.name}
-            </Flex>
-          </Link>
-        );
+        if (value && value.url) {
+            return (
+                <Link href={value.url} isExternal>
+                  <Flex gap={2} alignItems="center">
+                    <Download /> {value.name}
+                  </Flex>
+                </Link>
+              );
+        }
+        return '-';
+      case 'select':
+      case 'radio':
+      case 'multiselect':
+         if (Array.isArray(value)) {
+             return <Typography>{value.map(v => (typeof v === 'object' ? (v.label || v.value) : v)).join(', ')}</Typography>;
+         }
+         if (typeof value === 'object') {
+             return <Typography>{value.label || value.value || '-'}</Typography>
+         }
+         return <Typography>{String(value)}</Typography>;
       default:
+        if (typeof value === 'object') {
+          return <Typography>{JSON.stringify(value)}</Typography>;
+        }
         return <Typography>{String(value)}</Typography>;
     }
+  };
+
+  // --- CHANGED: Now accepts the entire submission data object ---
+  const formatValue = (field, allSubmissionData) => {
+    
+    // 1. Handle Section (Recursively pass all data down)
+    if (field.type === 'section') {
+       return (
+         <Box background="neutral50" padding={3} hasRadius borderStyle="dashed" borderWidth="1px" borderColor="neutral200">
+            <Typography variant="pi" fontWeight="bold" textColor="neutral500" textTransform="uppercase" marginBottom={2}>
+               {field.label}
+            </Typography>
+            <Flex direction="column" gap={3}>
+               {(field.childFields || []).map(child => (
+                  <Box key={child.id}>
+                     <Typography variant="sigma" textColor="neutral600" display="block" marginBottom={1}>
+                        {child.label || child.id}
+                     </Typography>
+                     {/* Pass the WHOLE data object recursively */}
+                     {formatValue(child, allSubmissionData)} 
+                  </Box>
+               ))}
+            </Flex>
+         </Box>
+       )
+    }
+
+    // 2. Extract specific value for this field (Standard or Repeater)
+    const rawValue = allSubmissionData?.[field.id];
+
+    // 3. Handle Repeater
+    if (field.type === 'repeater') {
+      const value = safeParse(rawValue);
+
+      if (Array.isArray(value) && value.length > 0) {
+        return (
+          <Flex direction="column" gap={2}>
+            {value.map((row, rowIndex) => (
+              <Box
+                key={rowIndex}
+                background="neutral100"
+                padding={4}
+                hasRadius
+                borderColor="neutral200"
+                borderStyle="solid"
+                borderWidth="1px"
+              >
+                <Typography variant="pi" fontWeight="bold" textColor="neutral600" textTransform="uppercase">
+                  Entry #{rowIndex + 1}
+                </Typography>
+                <Box paddingTop={2}>
+                  <Grid.Root gap={4}>
+                    {(field.childFields || []).map((child) => (
+                      <Grid.Item key={child.id} col={6}>
+                        <Box>
+                          <Typography variant="sigma" textColor="neutral600">
+                            {child.label || child.id}
+                          </Typography>
+                          <Box>
+                            {renderSimpleValue(row[child.id], child.type)}
+                          </Box>
+                        </Box>
+                      </Grid.Item>
+                    ))}
+                  </Grid.Root>
+                </Box>
+              </Box>
+            ))}
+          </Flex>
+        );
+      }
+      return <Typography textColor="neutral500" variant="pi">(No entries)</Typography>;
+    }
+
+    // 4. Handle Standard Fields
+    return renderSimpleValue(rawValue, field.type);
   };
 
   if (isLoading) {
@@ -449,7 +538,8 @@ const FormSubmissions = () => {
                                   {field.label}
                                 </Typography>
                                 <Box paddingTop={2}>
-                                  {formatValue(submission.data?.[field.id], field.type)}
+                                  {/* CHANGED: Passing entire submission.data object */}
+                                  {formatValue(field, submission.data)}
                                 </Box>
                               </Box>
                               {index < (form?.fields?.length ?? 0) - 1 && <Divider />}
