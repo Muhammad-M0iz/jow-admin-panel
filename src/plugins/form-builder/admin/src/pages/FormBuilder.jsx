@@ -3,6 +3,7 @@ import {
   Box,
   Typography,
   TextInput,
+  Textarea, // <--- Added import
   SingleSelect,
   SingleSelectOption,
   Button,
@@ -61,6 +62,7 @@ const ALL_FIELD_TYPES = [
   { value: 'url', label: 'URL' },
   { value: 'cnic', label: 'CNIC (Pakistan)' },
   { value: 'repeater', label: 'Repeater (Group)' },
+  { value: 'statement', label: 'Statement / Oath' }
 ];
 
 // 2. Types allowed inside a Repeater
@@ -139,8 +141,12 @@ const FieldConfig = ({ field, index, updateField, removeField, moveField, totalF
             value={field.type}
             onChange={(value) => {
               const updates = { type: value };
+              // Reset specific configs when switching types
               if (value === 'repeater' && !field.childFields) {
                 updates.childFields = [];
+              }
+              if (value === 'statement') {
+                updates.placeholder = ''; // Clear placeholder to avoid confusion
               }
               updateField(index, updates);
             }}
@@ -172,50 +178,73 @@ const FieldConfig = ({ field, index, updateField, removeField, moveField, totalF
           </Grid.Item>
         )}
 
-        {['text', 'email', 'url', 'textarea', 'number'].includes(field.type) && (
-           <Grid.Item col={12}>
-             <TextInput
-               label="Placeholder"
-               value={field.placeholder || ''}
-               onChange={(e) => updateField(index, { placeholder: e.target.value })}
-             />
-           </Grid.Item>
+        {field.type === 'statement' ? (
+          <Grid.Item col={12}>
+            <Textarea
+            label="Statement Template"
+            name={`fields.${index}.placeholder`}
+            value={field.placeholder || ''}
+            onChange={(e) => updateField(index, { placeholder: e.target.value })}
+            hint="Write your text. Use [field_id] to insert the fields you define below."
+            rows={4}
+          />
+          </Grid.Item>
+        ) : (
+          ['text', 'email', 'url', 'textarea', 'number'].includes(field.type) && (
+            <Grid.Item col={12}>
+              <TextInput
+                label="Placeholder"
+                value={field.placeholder || ''}
+                onChange={(e) => updateField(index, { placeholder: e.target.value })}
+              />
+            </Grid.Item>
+          )
         )}
       </Grid.Root>
 
-      {/* --- NESTED REPEATER CONFIGURATION --- */}
-      {field.type === 'repeater' && (
+        {(field.type === 'repeater' || field.type === 'statement') && (
         <Box marginTop={4} padding={4} background="neutral100" hasRadius borderStyle="dashed" borderWidth="1px" borderColor="neutral300">
            <Flex justifyContent="space-between" alignItems="center" marginBottom={3}>
-             <Typography variant="delta" fontWeight="bold">Repeater Columns</Typography>
+             <Typography variant="delta" fontWeight="bold">
+               {field.type === 'statement' ? 'Embedded Fields' : 'Repeater Columns'}
+             </Typography>
              <Button 
                 variant="secondary" 
                 size="S" 
                 startIcon={<Plus />}
                 onClick={() => {
                   const currentCols = field.childFields || [];
+                  const newId = field.type === 'statement' ? `field_${currentCols.length + 1}` : Date.now();                  
                   updateField(index, { 
-                    childFields: [...currentCols, { id: Date.now(), type: 'text', label: 'New Column' }] 
+                    childFields: [...currentCols, { 
+                      id: newId, 
+                      type: 'text', 
+                      label: field.type === 'statement' ? newId : 'New Column' // Use ID as label default for statement ease
+                    }] 
                   });
                 }}
              >
-               Add Column
+               Add Field
              </Button>
            </Flex>
            
            {(field.childFields || []).length === 0 ? (
-             <Typography variant="pi" textColor="neutral600">No columns added yet.</Typography>
+             <Typography variant="pi" textColor="neutral600">
+               {field.type === 'statement' 
+                 ? "No fields defined. Add fields here, then use their Label/ID in the template above like [field_1]." 
+                 : "No columns added yet."}
+             </Typography>
            ) : (
              <Flex direction="column" gap={2}>
                {field.childFields.map((col, colIndex) => (
                  <Flex key={colIndex} gap={2} alignItems="flex-end">
                    <Box style={{ flex: 1 }}>
                      <TextInput 
-                        label={colIndex === 0 ? "Column Label" : undefined}
+                        label={colIndex === 0 ? (field.type === 'statement' ? "Field ID (used in brackets)" : "Column Label") : undefined}
                         value={col.label} 
                         onChange={(e) => {
                           const newCols = [...field.childFields];
-                          newCols[colIndex] = { ...newCols[colIndex], label: e.target.value };
+                          newCols[colIndex] = { ...newCols[colIndex], label: e.target.value, id: e.target.value }; // Sync ID for ease
                           updateField(index, { childFields: newCols });
                         }}
                       />
@@ -230,7 +259,12 @@ const FieldConfig = ({ field, index, updateField, removeField, moveField, totalF
                           updateField(index, { childFields: newCols });
                         }}
                       >
-                        {REPEATER_COLUMN_TYPES.map(t => <SingleSelectOption key={t.value} value={t.value}>{t.label}</SingleSelectOption>)}
+                        {/* Use ALL types for Statement, restricted types for Repeater if you want */}
+                        {(field.type === 'statement' ? ALL_FIELD_TYPES : REPEATER_COLUMN_TYPES).map(t => (
+                           // Filter out containers to prevent infinite recursion complexity
+                           !['repeater', 'section', 'statement'].includes(t.value) && 
+                           <SingleSelectOption key={t.value} value={t.value}>{t.label}</SingleSelectOption>
+                        ))}
                      </SingleSelect>
                    </Box>
                    <Button 

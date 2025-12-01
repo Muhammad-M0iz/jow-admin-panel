@@ -5,6 +5,9 @@ import PDFDocument from 'pdfkit';
 const { ApplicationError, ValidationError } = errors;
 
 const createExportService = ({ strapi, formService }) => {
+
+  // --- Helper Functions ---
+
   const parseRepeaterData = (value) => {
     if (Array.isArray(value)) return value;
     if (typeof value === 'string') {
@@ -18,7 +21,15 @@ const createExportService = ({ strapi, formService }) => {
     return [];
   };
 
-  const formatSimpleValue = (value, fieldType) => {
+  const formatStatementValue = (value, template) => {
+    if (!value || typeof value !== 'object' || !template) return '';
+    return template.replace(/\[(.*?)\]/g, (match, key) => {
+      return value[key] || '______'; 
+    });
+  };
+
+  // Renamed to formatPdfValue to be consistent with external calls
+  const formatPdfValue = (value, fieldType, fieldDefinition = null) => {
     if (value === null || value === undefined || value === '') return '';
 
     switch (fieldType) {
@@ -45,29 +56,28 @@ const createExportService = ({ strapi, formService }) => {
           return value.label || value.value || '';
         }
         return String(value);
+      case 'statement':
+        if (fieldDefinition && fieldDefinition.placeholder) {
+          return formatStatementValue(value, fieldDefinition.placeholder);
+        }
+        return JSON.stringify(value);
       default:
-        // Prevent printing "[object Object]"
         if (typeof value === 'object') return ''; 
         return String(value);
     }
   };
 
-  // 2. Format specifically for Excel (Flattening repeaters)
   const formatExcelValue = (rawValue, field) => {
-    // Handle Repeater Fields
     if (field.type === 'repeater') {
-      // 1. Parse the string data into an array
       const value = parseRepeaterData(rawValue);
       
       if (value.length > 0) {
         const childFields = field.childFields || [];
         
         return value.map((row, index) => {
-
           const rowDetails = childFields.map((child) => {
             const childValue = row[child.id]; 
-            const formattedChild = formatSimpleValue(childValue, child.type);
-            
+            const formattedChild = formatPdfValue(childValue, child.type, child);
             return `${child.label || child.id}: ${formattedChild}`;
           }).join(' | '); 
 
@@ -76,8 +86,7 @@ const createExportService = ({ strapi, formService }) => {
       }
       return ''; 
     }
-
-    return formatSimpleValue(rawValue, field.type);
+    return formatPdfValue(rawValue, field.type, field);
   };
 
   const getFlattenedFields = (fields) => {
@@ -92,6 +101,7 @@ const createExportService = ({ strapi, formService }) => {
     return flat;
   };
 
+  // --- PDF Generator ---
   const generatePdfBuffer = (form, submissions) =>
     new Promise((resolve, reject) => {
       const document = new PDFDocument({ margin: 40, size: 'A4' });
@@ -103,6 +113,7 @@ const createExportService = ({ strapi, formService }) => {
 
       const renderFieldToPdf = (field, submissionData, indentLevel = 0) => {
         const indent = 16 + (indentLevel * 10);
+        
         if (field.type === 'section') {
           document.moveDown(0.5);
           document
@@ -143,7 +154,7 @@ const createExportService = ({ strapi, formService }) => {
 
               childFields.forEach((child) => {
                 const childValue = row[child.id];
-                const formattedChild = formatSimpleValue(childValue, child.type);
+                const formattedChild = formatPdfValue(childValue, child.type, child);
                 
                 document
                   .font('Helvetica-Bold')
@@ -164,8 +175,17 @@ const createExportService = ({ strapi, formService }) => {
             document.moveDown(0.3);
           }
         } 
+        else if (field.type === 'statement') {
+          const formattedSentence = formatStatementValue(rawValue, field.placeholder);
+          document
+            .font('Helvetica-Oblique') 
+            .fontSize(10)
+            .fillColor('#333333')
+            .text(formattedSentence, { indent: indent + 10 })
+            .moveDown(0.3);
+        }
         else {
-          const formattedValue = formatSimpleValue(rawValue, field.type);
+          const formattedValue = formatPdfValue(rawValue, field.type, field);
           document
             .font('Helvetica')
             .fontSize(10)
@@ -177,13 +197,7 @@ const createExportService = ({ strapi, formService }) => {
 
       document.font('Helvetica-Bold').fontSize(18).text(form.name || 'Form Export', { align: 'center' });
       document.moveDown(0.5);
-
-      document
-        .font('Helvetica')
-        .fontSize(10)
-        .fillColor('#666666')
-        .text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
-      
+      document.font('Helvetica').fontSize(10).fillColor('#666666').text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
       document.moveDown(1);
 
       if (!submissions.length) {
@@ -193,39 +207,20 @@ const createExportService = ({ strapi, formService }) => {
       }
 
       submissions.forEach((submission, index) => {
-        document
-          .rect(40, document.y, 515, 20)
-          .fill('#f0f0f0');
-        
+        document.rect(40, document.y, 515, 20).fill('#f0f0f0');
         document.fillColor('#000000');
-
-        document
-          .font('Helvetica-Bold')
-          .fontSize(12)
-          .text(`Submission #${submission.id}`, 45, document.y - 15, { continued: true });
-        
-        document
-          .font('Helvetica')
-          .fontSize(10)
-          .text(`  |  ${new Date(submission.createdAt).toLocaleString()}`, { align: 'right' });
-
+        document.font('Helvetica-Bold').fontSize(12).text(`Submission #${submission.id}`, 45, document.y - 15, { continued: true });
+        document.font('Helvetica').fontSize(10).text(`  |  ${new Date(submission.createdAt).toLocaleString()}`, { align: 'right' });
         document.moveDown(1);
 
-        // --- Render Fields ---
         (form.fields || []).forEach((field) => {
           if (document.y > 700) document.addPage();
           renderFieldToPdf(field, submission.data);
         });
 
-        // --- Separator ---
         if (index < submissions.length - 1) {
           document.moveDown(1);
-          document
-            .moveTo(40, document.y)
-            .lineTo(555, document.y)
-            .lineWidth(1)
-            .strokeColor('#cccccc')
-            .stroke();
+          document.moveTo(40, document.y).lineTo(555, document.y).lineWidth(1).strokeColor('#cccccc').stroke();
           document.moveDown(1);
         }
       });
@@ -236,7 +231,6 @@ const createExportService = ({ strapi, formService }) => {
   const exportSubmissions = async ({ formId, format }) => {
     const requestedFormat = (format || 'xlsx').toLowerCase();
     
-    // 1. Fetch Data
     const submissions = await strapi.documents('plugin::form-builder.submission').findMany({
       filters: { form: { documentId: formId } },
       populate: ['attachments'],
@@ -246,7 +240,6 @@ const createExportService = ({ strapi, formService }) => {
     const form = await formService.findFormById(formId);
     if (!form) throw new ApplicationError('Form not found');
 
-    // 2. PDF Export
     if (requestedFormat === 'pdf') {
       const pdfBuffer = await generatePdfBuffer(form, submissions);
       return {
@@ -256,7 +249,6 @@ const createExportService = ({ strapi, formService }) => {
       };
     }
 
-    // 3. Excel Export
     const flattenedFields = getFlattenedFields(form.fields);
     const headers = ['ID', 'Date', ...flattenedFields.map((field) => field.label || field.id)];
 
@@ -268,7 +260,6 @@ const createExportService = ({ strapi, formService }) => {
 
       flattenedFields.forEach((field) => {
         const value = submission.data?.[field.id];
-        // Use label as key for Excel column
         row[field.label || field.id] = formatExcelValue(value, field);
       });
 
@@ -277,10 +268,7 @@ const createExportService = ({ strapi, formService }) => {
 
     const workbook = xlsx.utils.book_new();
     const worksheet = xlsx.utils.json_to_sheet(data, { header: headers });
-
-    // Formatting widths
     worksheet['!cols'] = headers.map(() => ({ wch: 30 }));
-
     xlsx.utils.book_append_sheet(workbook, worksheet, 'Submissions');
     const buffer = xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
@@ -293,6 +281,8 @@ const createExportService = ({ strapi, formService }) => {
 
   return {
     exportSubmissions,
+    generatePdfBuffer,
+    formatPdfValue, 
   };
 };
 

@@ -44,6 +44,106 @@ export default ({ env }) => {
       config: {
         host: env('MEILISEARCH_HOST'),
         apiKey: env('MEILISEARCH_API_KEY'),
+        // Content type configurations with generated links
+        'news-article': {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'news-article',
+              link: entry.slug ? `/news/${entry.slug}` : '/news',
+            };
+          },
+        },
+        page: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'page',
+              link: entry.slug ? `/${entry.slug}` : null,
+            };
+          },
+        },
+        event: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'event',
+              link: entry.slug ? `/events/${entry.slug}` : '/events',
+            };
+          },
+        },
+        department: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'department',
+              link: entry.slug ? `/departments/${entry.slug}` : '/departments',
+            };
+          },
+        },
+        program: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'program',
+              link: entry.slug ? `/programs/${entry.slug}` : '/programs',
+            };
+          },
+        },
+        announcement: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'announcement',
+              link: '/announcements',
+            };
+          },
+        },
+        'faculty-member': {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'faculty-member',
+              link: '/faculty',
+            };
+          },
+        },
+        testimonial: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'testimonial',
+              link: '/testimonials',
+            };
+          },
+        },
+        'photo-album': {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'photo-album',
+              link: entry.slug ? `/gallery/${entry.slug}` : '/gallery',
+            };
+          },
+        },
+        video: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'video',
+              link: '/video-gallery',
+            };
+          },
+        },
+        download: {
+          transformEntry({ entry }) {
+            return {
+              ...entry,
+              contentType: 'download',
+              link: '/downloads',
+            };
+          },
+        },
       },
     },
     'form-builder': {
