@@ -15,6 +15,11 @@ FROM deps AS builder
 ENV NODE_ENV=production
 ENV NODE_OPTIONS=--max-old-space-size=4096
 COPY . .
+
+WORKDIR /app/src/plugins/form-builder
+RUN npm install && npm run build
+WORKDIR /app
+
 RUN npm run build
 RUN npm prune --omit=dev
 RUN tar -czf node_modules.tar.gz node_modules
