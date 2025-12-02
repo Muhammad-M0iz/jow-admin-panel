@@ -50,7 +50,7 @@ export default ({ env }) => {
             return {
               ...entry,
               contentType: 'news-article',
-              link: entry.slug ? `/news/${entry.slug}` : '/news',
+              link: entry.slug ? `/news/${entry.slug}` : '/jamia-news',
             };
           },
         },
