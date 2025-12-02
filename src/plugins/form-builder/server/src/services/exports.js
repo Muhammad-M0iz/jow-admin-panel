@@ -43,9 +43,18 @@ const createExportService = ({ strapi, formService }) => {
         return String(value);
       case 'upload':
         if (Array.isArray(value)) {
-          return value.map((file) => file.name).join(', ');
+          return value.map((file) => {
+            const name = file.name || 'File';
+            const url = file.url || '';
+            return url ? `${name} (${url})` : name;
+          }).join(', ');
         }
-        return value.name || value.url || '';
+        if (value && typeof value === 'object') {
+          const name = value.name || 'File';
+          const url = value.url || '';
+          return url ? `${name} (${url})` : name;
+        }
+        return String(value || '');
       case 'select':
       case 'radio':
       case 'multiselect':
@@ -104,25 +113,60 @@ const createExportService = ({ strapi, formService }) => {
   // --- PDF Generator ---
   const generatePdfBuffer = (form, submissions) =>
     new Promise((resolve, reject) => {
-      const document = new PDFDocument({ margin: 40, size: 'A4' });
+      const document = new PDFDocument({ margin: 50, size: 'A4' });
       const chunks = [];
 
       document.on('data', (chunk) => chunks.push(chunk));
       document.on('end', () => resolve(Buffer.concat(chunks)));
       document.on('error', reject);
 
+      // Color palette
+      const colors = {
+        primary: '#1a56db',
+        primaryLight: '#e1effe',
+        dark: '#111827',
+        gray: '#6b7280',
+        lightGray: '#f3f4f6',
+        border: '#e5e7eb',
+        white: '#ffffff',
+        sectionBg: '#f8fafc',
+        accent: '#059669',
+      };
+
+      // Draw a rounded rectangle
+      const drawRoundedRect = (x, y, width, height, radius, fillColor, strokeColor = null) => {
+        document
+          .roundedRect(x, y, width, height, radius)
+          .fill(fillColor);
+        if (strokeColor) {
+          document
+            .roundedRect(x, y, width, height, radius)
+            .strokeColor(strokeColor)
+            .lineWidth(1)
+            .stroke();
+        }
+      };
+
       const renderFieldToPdf = (field, submissionData, indentLevel = 0) => {
-        const indent = 16 + (indentLevel * 10);
+        const leftMargin = 60 + (indentLevel * 15);
+        const contentWidth = 495 - (indentLevel * 15);
         
         if (field.type === 'section') {
-          document.moveDown(0.5);
+          // Section header with accent bar
+          document.moveDown(0.8);
+          
+          // Accent bar
+          document
+            .rect(50, document.y, 4, 18)
+            .fill(colors.primary);
+          
           document
             .font('Helvetica-Bold')
-            .fontSize(12)
-            .fillColor('#2c3e50')
-            .text(field.label || 'Section', { indent: indent - 5 });
+            .fontSize(13)
+            .fillColor(colors.dark)
+            .text(field.label || 'Section', leftMargin - 5, document.y + 2);
           
-          document.moveDown(0.2);
+          document.moveDown(0.6);
 
           (field.childFields || []).forEach(child => {
             renderFieldToPdf(child, submissionData, indentLevel + 1);
@@ -132,11 +176,14 @@ const createExportService = ({ strapi, formService }) => {
 
         const rawValue = submissionData?.[field.id];
 
+        // Field label
         document
           .font('Helvetica-Bold')
-          .fontSize(11)
-          .fillColor('#111111')
-          .text(field.label || 'Untitled Field', { indent });
+          .fontSize(10)
+          .fillColor(colors.gray)
+          .text((field.label || 'Untitled Field').toUpperCase(), leftMargin);
+        
+        document.moveDown(0.15);
 
         if (field.type === 'repeater') {
           const value = parseRepeaterData(rawValue);
@@ -145,85 +192,166 @@ const createExportService = ({ strapi, formService }) => {
             const childFields = field.childFields || [];
 
             value.forEach((row, rowIndex) => {
-              document.moveDown(0.2);
+              // Entry box
+              const boxY = document.y;
+              drawRoundedRect(leftMargin, boxY, contentWidth, 0, 6, colors.lightGray);
+              
+              document.moveDown(0.3);
               document
-                .font('Helvetica-Oblique')
+                .font('Helvetica-Bold')
                 .fontSize(9)
-                .fillColor('#555555')
-                .text(`Entry #${rowIndex + 1}`, { indent: indent + 10 });
+                .fillColor(colors.primary)
+                .text(`ENTRY #${rowIndex + 1}`, leftMargin + 10);
+              
+              document.moveDown(0.2);
 
               childFields.forEach((child) => {
                 const childValue = row[child.id];
                 const formattedChild = formatPdfValue(childValue, child.type, child);
                 
                 document
-                  .font('Helvetica-Bold')
-                  .fontSize(10)
-                  .fillColor('#333333')
-                  .text(`${child.label || child.id}: `, { indent: indent + 20, continued: true })
                   .font('Helvetica')
-                  .text(formattedChild || '-', { continued: false });
+                  .fontSize(9)
+                  .fillColor(colors.gray)
+                  .text(`${child.label || child.id}: `, leftMargin + 10, document.y, { continued: true })
+                  .font('Helvetica-Bold')
+                  .fillColor(colors.dark)
+                  .text(formattedChild || '—');
               });
+              
+              document.moveDown(0.4);
             });
-            document.moveDown(0.3);
           } else {
             document
               .font('Helvetica-Oblique')
               .fontSize(10)
-              .fillColor('#888888')
-              .text('(No entries)', { indent: indent + 10 });
-            document.moveDown(0.3);
+              .fillColor(colors.gray)
+              .text('No entries', leftMargin);
           }
+          document.moveDown(0.5);
         } 
         else if (field.type === 'statement') {
           const formattedSentence = formatStatementValue(rawValue, field.placeholder);
           document
             .font('Helvetica-Oblique') 
             .fontSize(10)
-            .fillColor('#333333')
-            .text(formattedSentence, { indent: indent + 10 })
-            .moveDown(0.3);
+            .fillColor(colors.dark)
+            .text(formattedSentence || '—', leftMargin, document.y, { width: contentWidth });
+          document.moveDown(0.5);
+        }
+        else if (field.type === 'upload') {
+          const formattedValue = formatPdfValue(rawValue, field.type, field);
+          if (formattedValue) {
+            document
+              .font('Helvetica')
+              .fontSize(10)
+              .fillColor(colors.accent)
+              .text(formattedValue, leftMargin, document.y, { width: contentWidth, link: null });
+          } else {
+            document
+              .font('Helvetica-Oblique')
+              .fontSize(10)
+              .fillColor(colors.gray)
+              .text('No file attached', leftMargin);
+          }
+          document.moveDown(0.5);
         }
         else {
           const formattedValue = formatPdfValue(rawValue, field.type, field);
           document
             .font('Helvetica')
-            .fontSize(10)
-            .fillColor('#333333')
-            .text(formattedValue || '-', { indent: indent })
-            .moveDown(0.3);
+            .fontSize(11)
+            .fillColor(colors.dark)
+            .text(formattedValue || '—', leftMargin, document.y, { width: contentWidth });
+          document.moveDown(0.5);
         }
       };
 
-      document.font('Helvetica-Bold').fontSize(18).text(form.name || 'Form Export', { align: 'center' });
-      document.moveDown(0.5);
-      document.font('Helvetica').fontSize(10).fillColor('#666666').text(`Generated: ${new Date().toLocaleString()}`, { align: 'center' });
-      document.moveDown(1);
+      // === HEADER ===
+      // Header background
+      drawRoundedRect(40, 40, 515, 70, 8, colors.primary);
+      
+      // Form title
+      document
+        .font('Helvetica-Bold')
+        .fontSize(22)
+        .fillColor(colors.white)
+        .text(form.name || 'Form Submissions', 60, 55);
+      
+      // Subtitle
+      document
+        .font('Helvetica')
+        .fontSize(10)
+        .fillColor(colors.primaryLight)
+        .text(`Generated: ${new Date().toLocaleString()}  •  ${submissions.length} submission${submissions.length !== 1 ? 's' : ''}`, 60, 82);
+
+      document.y = 130;
 
       if (!submissions.length) {
-        document.text('No submissions found.');
+        document
+          .font('Helvetica')
+          .fontSize(12)
+          .fillColor(colors.gray)
+          .text('No submissions found.', { align: 'center' });
         document.end();
         return;
       }
 
       submissions.forEach((submission, index) => {
-        document.rect(40, document.y, 515, 20).fill('#f0f0f0');
-        document.fillColor('#000000');
-        document.font('Helvetica-Bold').fontSize(12).text(`Submission #${submission.id}`, 45, document.y - 15, { continued: true });
-        document.font('Helvetica').fontSize(10).text(`  |  ${new Date(submission.createdAt).toLocaleString()}`, { align: 'right' });
-        document.moveDown(1);
+        // Check if we need a new page
+        if (document.y > 680) {
+          document.addPage();
+          document.y = 50;
+        }
 
+        const cardY = document.y;
+        
+        // Submission card header
+        drawRoundedRect(40, cardY, 515, 35, 6, colors.lightGray, colors.border);
+        
+        document
+          .font('Helvetica-Bold')
+          .fontSize(12)
+          .fillColor(colors.dark)
+          .text(`Submission #${submissions.length - index}`, 55, cardY + 10);
+        
+        document
+          .font('Helvetica')
+          .fontSize(10)
+          .fillColor(colors.gray)
+          .text(new Date(submission.createdAt).toLocaleString(), 400, cardY + 12, { width: 145, align: 'right' });
+
+        document.y = cardY + 45;
+
+        // Render all fields
         (form.fields || []).forEach((field) => {
-          if (document.y > 700) document.addPage();
+          if (document.y > 700) {
+            document.addPage();
+            document.y = 50;
+          }
           renderFieldToPdf(field, submission.data);
         });
 
+        // Divider between submissions
         if (index < submissions.length - 1) {
           document.moveDown(1);
-          document.moveTo(40, document.y).lineTo(555, document.y).lineWidth(1).strokeColor('#cccccc').stroke();
-          document.moveDown(1);
+          document
+            .moveTo(50, document.y)
+            .lineTo(545, document.y)
+            .lineWidth(1)
+            .strokeColor(colors.border)
+            .stroke();
+          document.moveDown(1.5);
         }
       });
+
+      // Footer on last page
+      const pageCount = document.bufferedPageRange().count;
+      document
+        .font('Helvetica')
+        .fontSize(8)
+        .fillColor(colors.gray)
+        .text(`Page ${pageCount} of ${pageCount}  •  ${form.name}`, 50, 780, { align: 'center', width: 495 });
 
       document.end();
     });

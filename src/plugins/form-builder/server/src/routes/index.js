@@ -1,3 +1,5 @@
+import middlewares from '../middlewares';
+
 export default {
   admin: {
     type: 'admin',
@@ -87,6 +89,13 @@ export default {
         config: {
           auth: false,
           policies: [],
+          middlewares: [
+            middlewares.rateLimit({
+              windowMs: 60 * 1000, 
+              max: 5, 
+              message: 'Too many form submissions. Please wait a minute before trying again.',
+            }),
+          ],
         },
       },
       {

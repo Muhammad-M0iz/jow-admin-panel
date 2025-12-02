@@ -30,21 +30,47 @@ const createSubmissionService = ({ strapi, formService, uploadService, notificat
       throw new ApplicationError('Form not found');
     }
 
-    (form.fields || []).forEach((field) => {
-      const value = body[field.id];
-      validateField(value, field);
+    // Validate section fields - fields are nested in sections
+    (form.fields || []).forEach((section) => {
+      // If it's a section, validate its childFields
+      if (section.type === 'section' && Array.isArray(section.childFields)) {
+        section.childFields.forEach((field) => {
+          let value = body[field.id];
+          // Check files for upload fields
+          if (field.type === 'upload' && files && files[field.id]) {
+            value = files[field.id];
+          }
+          validateField(value, field);
+        });
+      } else {
+        // Legacy: direct field validation
+        let value = body[section.id];
+        // Check files for upload fields
+        if (section.type === 'upload' && files && files[section.id]) {
+          value = files[section.id];
+        }
+        validateField(value, section);
+      }
     });
 
     const { uploadedFieldValues, flattenedAttachments } = await uploadService.handleFileUploads(form, files);
 
-    const submission = await strapi.documents('plugin::form-builder.submission').create({
+    // Create submission with attachments linked
+    const submissionData = {
+      form: { connect: [formId] },
       data: {
-        form: { connect: [formId] },
-        data: {
-          ...body,
-          ...uploadedFieldValues,
-        },
+        ...body,
+        ...uploadedFieldValues,
       },
+    };
+
+    // If there are attachments, connect them
+    if (flattenedAttachments.length > 0) {
+      submissionData.attachments = flattenedAttachments.map(f => f.id);
+    }
+
+    const submission = await strapi.documents('plugin::form-builder.submission').create({
+      data: submissionData,
     });
 
     const submissionForNotification = {

@@ -17,13 +17,35 @@ import {
   SingleSelect,
   SingleSelectOption,
   Grid,
+  Badge,
 } from '@strapi/design-system';
 import { Layouts, useAuth } from '@strapi/strapi/admin';
-import { Download, ArrowLeft } from '@strapi/icons';
+import { Download, ArrowLeft, File } from '@strapi/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useFetchClient } from '@strapi/strapi/admin';
 import { useNotification } from '@strapi/strapi/admin';
 import { useIntl } from 'react-intl';
+
+// Get the base URL for uploads
+const getFileUrl = (file) => {
+  if (!file) return null;
+  if (file.url) {
+    // If URL is absolute, use it directly
+    if (file.url.startsWith('http://') || file.url.startsWith('https://')) {
+      return file.url;
+    }
+    // Otherwise prepend the API base URL
+    return `${window.location.origin}${file.url}`;
+  }
+  return null;
+};
+
+// Get appropriate icon based on mime type
+const getFileIcon = (mime) => {
+  if (!mime) return <File />;
+  // Use File icon for all file types since specific icons may not be available
+  return <File />;
+};
 
 const FormSubmissions = () => {
   const { formId } = useParams();
@@ -234,53 +256,223 @@ const FormSubmissions = () => {
 
   // --- Render Functions ---
 
+  const renderFileAttachment = (file) => {
+    const fileUrl = getFileUrl(file);
+    if (!fileUrl) return null;
+
+    const isImage = file.mime?.startsWith('image/');
+    const fileName = file.name || 'Download file';
+    const fileExt = fileName.split('.').pop()?.toUpperCase() || '';
+    const fileSize = file.size ? `${(file.size / 1024).toFixed(1)} KB` : '';
+    
+    return (
+      <Box
+        key={file.id || file.url}
+        background="neutral0"
+        padding={3}
+        hasRadius
+        borderColor="neutral200"
+        borderStyle="solid"
+        borderWidth="1px"
+        style={{ marginBottom: '8px' }}
+      >
+        <Flex gap={3} alignItems="center">
+          {isImage ? (
+            <Box
+              style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '6px',
+                overflow: 'hidden',
+                flexShrink: 0,
+                border: '1px solid #e0e0e0',
+              }}
+            >
+              <img
+                src={fileUrl}
+                alt={fileName}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                }}
+              />
+            </Box>
+          ) : (
+            <Box
+              background="primary100"
+              style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <File style={{ width: '20px', height: '20px', color: '#4945ff' }} />
+            </Box>
+          )}
+          <Box style={{ flex: 1, minWidth: 0 }}>
+            <Typography 
+              fontWeight="semiBold" 
+              textColor="neutral800"
+              style={{ 
+                display: 'block',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                maxWidth: '200px',
+              }}
+            >
+              {fileName}
+            </Typography>
+            <Flex gap={2} alignItems="center">
+              {fileExt && (
+                <Typography variant="pi" textColor="neutral500" style={{ textTransform: 'uppercase' }}>
+                  {fileExt}
+                </Typography>
+              )}
+              {fileSize && (
+                <Typography variant="pi" textColor="neutral400">
+                  • {fileSize}
+                </Typography>
+              )}
+            </Flex>
+          </Box>
+          <Link href={fileUrl} isExternal style={{ flexShrink: 0 }}>
+            <Button variant="secondary" size="S" startIcon={<Download />}>
+              Download
+            </Button>
+          </Link>
+        </Flex>
+      </Box>
+    );
+  };
+
   const renderSimpleValue = (value, fieldType) => {
-    if (value === null || value === undefined || value === '') return '-';
+    if (value === null || value === undefined || value === '') {
+      return <Typography textColor="neutral400" variant="pi">—</Typography>;
+    }
 
     switch (fieldType) {
       case 'boolean':
-        return value ? 'Yes' : 'No';
+        return (
+          <Badge active={value}>
+            {value ? 'Yes' : 'No'}
+          </Badge>
+        );
       case 'date':
-        return new Date(value).toLocaleDateString();
+        return (
+          <Typography variant="omega" textColor="neutral700">
+            {new Date(value).toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })}
+          </Typography>
+        );
       case 'datetime':
-        return new Date(value).toLocaleString();
+        return (
+          <Typography variant="omega" textColor="neutral700">
+            {new Date(value).toLocaleString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </Typography>
+        );
       case 'time':
-        return value;
+        return <Typography variant="omega" textColor="neutral700">{value}</Typography>;
       case 'upload':
-        if (Array.isArray(value)) {
-          return value.map((file, index) => (
-            <Link key={index} href={file.url} isExternal>
-              <Flex gap={2} alignItems="center">
-                <Download /> {file.name}
-              </Flex>
-            </Link>
-          ));
+        // Handle array of files
+        if (Array.isArray(value) && value.length > 0) {
+          return (
+            <Box>
+              {value.map((file, index) => {
+                const fileData = typeof file === 'object' ? file : { url: file };
+                return (
+                  <Box key={index}>
+                    {renderFileAttachment(fileData)}
+                  </Box>
+                );
+              })}
+            </Box>
+          );
         }
-        if (value && value.url) {
-            return (
-                <Link href={value.url} isExternal>
-                  <Flex gap={2} alignItems="center">
-                    <Download /> {value.name}
-                  </Flex>
-                </Link>
-              );
+        // Handle single file object
+        if (value && typeof value === 'object' && (value.url || value.id)) {
+          return renderFileAttachment(value);
         }
-        return '-';
+        // Handle string URL
+        if (typeof value === 'string' && value.length > 0) {
+          return renderFileAttachment({ url: value, name: 'Download file' });
+        }
+        return <Typography textColor="neutral400" variant="pi">—</Typography>;
       case 'select':
       case 'radio':
+        if (typeof value === 'object') {
+          return (
+            <Tag size="S">
+              {value.label || value.value || '-'}
+            </Tag>
+          );
+        }
+        return <Tag size="S">{String(value)}</Tag>;
       case 'multiselect':
-         if (Array.isArray(value)) {
-             return <Typography>{value.map(v => (typeof v === 'object' ? (v.label || v.value) : v)).join(', ')}</Typography>;
-         }
-         if (typeof value === 'object') {
-             return <Typography>{value.label || value.value || '-'}</Typography>
-         }
-         return <Typography>{String(value)}</Typography>;
+        if (Array.isArray(value) && value.length > 0) {
+          return (
+            <Flex gap={1} wrap="wrap">
+              {value.map((v, i) => (
+                <Tag key={i} size="S">
+                  {typeof v === 'object' ? (v.label || v.value) : v}
+                </Tag>
+              ))}
+            </Flex>
+          );
+        }
+        return <Typography textColor="neutral400" variant="pi">—</Typography>;
+      case 'email':
+        return (
+          <Link href={`mailto:${value}`}>
+            <Typography variant="omega" textColor="primary600">{String(value)}</Typography>
+          </Link>
+        );
+      case 'phone':
+        return (
+          <Link href={`tel:${value}`}>
+            <Typography variant="omega" textColor="primary600">{String(value)}</Typography>
+          </Link>
+        );
+      case 'url':
+        return (
+          <Link href={value} isExternal>
+            <Typography variant="omega" textColor="primary600" ellipsis>{String(value)}</Typography>
+          </Link>
+        );
+      case 'textarea':
+        return (
+          <Box
+            background="neutral100"
+            padding={3}
+            hasRadius
+            style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+          >
+            <Typography variant="omega" textColor="neutral700">{String(value)}</Typography>
+          </Box>
+        );
       default:
         if (typeof value === 'object') {
-          return <Typography>{JSON.stringify(value)}</Typography>;
+          return (
+            <Typography variant="omega" textColor="neutral700">
+              {JSON.stringify(value, null, 2)}
+            </Typography>
+          );
         }
-        return <Typography>{String(value)}</Typography>;
+        return <Typography variant="omega" textColor="neutral700">{String(value)}</Typography>;
     }
   };
 
@@ -289,22 +481,54 @@ const FormSubmissions = () => {
     
     // 1. Handle Section (Recursively pass all data down)
     if (field.type === 'section') {
+       const sectionChildFields = field.childFields || [];
+       // Check if any child field has data
+       const hasData = sectionChildFields.some(child => {
+         const val = allSubmissionData?.[child.id];
+         return val !== null && val !== undefined && val !== '';
+       });
+
        return (
-         <Box background="neutral50" padding={3} hasRadius borderStyle="dashed" borderWidth="1px" borderColor="neutral200">
-            <Typography variant="pi" fontWeight="bold" textColor="neutral500" textTransform="uppercase" marginBottom={2}>
+         <Box 
+           background="neutral100" 
+           padding={4} 
+           hasRadius 
+           borderStyle="solid" 
+           borderWidth="1px" 
+           borderColor="neutral200"
+         >
+            <Typography 
+              variant="sigma" 
+              fontWeight="bold" 
+              textColor="primary600" 
+              textTransform="uppercase" 
+              style={{ letterSpacing: '0.5px', marginBottom: '12px', display: 'block' }}
+            >
                {field.label}
             </Typography>
-            <Flex direction="column" gap={3}>
-               {(field.childFields || []).map(child => (
-                  <Box key={child.id}>
-                     <Typography variant="sigma" textColor="neutral600" display="block" marginBottom={1}>
-                        {child.label || child.id}
-                     </Typography>
-                     {/* Pass the WHOLE data object recursively */}
-                     {formatValue(child, allSubmissionData)} 
-                  </Box>
-               ))}
-            </Flex>
+            {sectionChildFields.length === 0 ? (
+              <Typography textColor="neutral400" variant="pi">(No fields in this section)</Typography>
+            ) : (
+              <Grid.Root gap={4}>
+                 {sectionChildFields.map(child => (
+                    <Grid.Item key={child.id} col={child.type === 'textarea' || child.type === 'upload' || child.type === 'repeater' ? 12 : 6}>
+                       <Box>
+                          <Typography 
+                            variant="pi" 
+                            fontWeight="semiBold" 
+                            textColor="neutral600" 
+                            style={{ marginBottom: '4px', display: 'block' }}
+                          >
+                             {child.label || child.id}
+                             {child.required && <span style={{ color: '#d02b20', marginLeft: '4px' }}>*</span>}
+                          </Typography>
+                          {/* Pass the WHOLE data object recursively */}
+                          {formatValue(child, allSubmissionData)} 
+                       </Box>
+                    </Grid.Item>
+                 ))}
+              </Grid.Root>
+            )}
          </Box>
        )
     }
@@ -318,42 +542,44 @@ const FormSubmissions = () => {
 
       if (Array.isArray(value) && value.length > 0) {
         return (
-          <Flex direction="column" gap={2}>
+          <Flex direction="column" gap={3}>
             {value.map((row, rowIndex) => (
               <Box
                 key={rowIndex}
-                background="neutral100"
+                background="neutral0"
                 padding={4}
                 hasRadius
-                borderColor="neutral200"
+                borderColor="primary200"
                 borderStyle="solid"
                 borderWidth="1px"
+                shadow="filterShadow"
               >
-                <Typography variant="pi" fontWeight="bold" textColor="neutral600" textTransform="uppercase">
-                  Entry #{rowIndex + 1}
-                </Typography>
-                <Box paddingTop={2}>
-                  <Grid.Root gap={4}>
-                    {(field.childFields || []).map((child) => (
-                      <Grid.Item key={child.id} col={6}>
-                        <Box>
-                          <Typography variant="sigma" textColor="neutral600">
-                            {child.label || child.id}
-                          </Typography>
-                          <Box>
-                            {renderSimpleValue(row[child.id], child.type)}
-                          </Box>
-                        </Box>
-                      </Grid.Item>
-                    ))}
-                  </Grid.Root>
-                </Box>
+                <Flex alignItems="center" gap={2} style={{ marginBottom: '12px' }}>
+                  <Badge active>Entry #{rowIndex + 1}</Badge>
+                </Flex>
+                <Grid.Root gap={4}>
+                  {(field.childFields || []).map((child) => (
+                    <Grid.Item key={child.id} col={6}>
+                      <Box>
+                        <Typography 
+                          variant="pi" 
+                          fontWeight="semiBold" 
+                          textColor="neutral600"
+                          style={{ marginBottom: '4px', display: 'block' }}
+                        >
+                          {child.label || child.id}
+                        </Typography>
+                        {renderSimpleValue(row[child.id], child.type)}
+                      </Box>
+                    </Grid.Item>
+                  ))}
+                </Grid.Root>
               </Box>
             ))}
           </Flex>
         );
       }
-      return <Typography textColor="neutral500" variant="pi">(No entries)</Typography>;
+      return <Typography textColor="neutral400" variant="pi">(No entries)</Typography>;
     }
 
     // 4. Handle Standard Fields
@@ -515,54 +741,88 @@ const FormSubmissions = () => {
                 {filteredSubmissions.map((submission) => (
                   <Grid.Item key={submission.id} col={6}>
                     <Card shadow="tableShadow" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-                      <CardHeader>
-                        <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
+                      <CardHeader style={{ background: 'linear-gradient(135deg, #4945ff 0%, #7b79ff 100%)' }}>
+                        <Flex justifyContent="space-between" alignItems="center" gap={4} wrap="wrap">
                           <Box>
-                            <Typography variant="beta" textColor="neutral800">
-                              {new Date(submission.createdAt).toLocaleString()}
+                            <Typography variant="beta" textColor="neutral0" fontWeight="bold">
+                              {new Date(submission.createdAt).toLocaleDateString(undefined, {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                              })}
+                              {' '}
+                              <Typography as="span" textColor="neutral0" variant="omega">
+                                {new Date(submission.createdAt).toLocaleTimeString(undefined, {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </Typography>
                             </Typography>
-                            <Typography textColor="neutral500" variant="pi">
+                            <Typography textColor="neutral100" variant="pi">
                               {formatMessage({ id: 'form-builder.submissions.itemLabel', defaultMessage: 'Submission #{id}' }, { id: submission.id })}
                             </Typography>
                           </Box>
-                          <CardBadge>{submission.id}</CardBadge>
+                          <CardBadge style={{ background: 'rgba(255,255,255,0.2)', color: 'white' }}>
+                            #{submission.id}
+                          </CardBadge>
                         </Flex>
                       </CardHeader>
-                      <Divider />
-                      <CardBody>
-                        <Flex direction="column" gap={3} padding={2}>
+                      <CardBody style={{ flex: 1, overflow: 'auto' }}>
+                        <Flex direction="column" gap={4} padding={2}>
                           {form?.fields?.map((field, index) => (
-                            <React.Fragment key={field.id}>
-                              <Box>
-                                <Typography fontWeight="bold" textColor="neutral700" variant="epsilon">
+                            <Box key={field.id}>
+                              <Flex 
+                                alignItems="center" 
+                                gap={2} 
+                                style={{ marginBottom: '8px' }}
+                              >
+                                <Typography 
+                                  fontWeight="bold" 
+                                  textColor="neutral800" 
+                                  variant="delta"
+                                  style={{ textTransform: 'capitalize' }}
+                                >
                                   {field.label}
                                 </Typography>
-                                <Box paddingTop={2}>
-                                  {/* CHANGED: Passing entire submission.data object */}
-                                  {formatValue(field, submission.data)}
-                                </Box>
+                                {field.required && (
+                                  <Tag size="S" tone="danger">Required</Tag>
+                                )}
+                              </Flex>
+                              <Box 
+                                paddingLeft={3} 
+                                style={{ 
+                                  borderLeft: '3px solid #4945ff',
+                                  paddingTop: '4px',
+                                  paddingBottom: '4px',
+                                }}
+                              >
+                                {/* CHANGED: Passing entire submission.data object */}
+                                {formatValue(field, submission.data)}
                               </Box>
-                              {index < (form?.fields?.length ?? 0) - 1 && <Divider />}
-                            </React.Fragment>
+                              {index < (form?.fields?.length ?? 0) - 1 && (
+                                <Box paddingTop={4}>
+                                  <Divider />
+                                </Box>
+                              )}
+                            </Box>
                           ))}
 
+                          {/* Attachments Section */}
                           {submission.attachments?.length > 0 && (
-                            <Box paddingTop={2}>
+                            <Box paddingTop={3}>
                               <Divider />
-                              <Typography fontWeight="bold" textColor="neutral700" variant="epsilon">
-                                {formatMessage({ id: 'form-builder.submissions.attachments', defaultMessage: 'Attachments' })}
-                              </Typography>
-                              <Flex direction="column" gap={2} paddingTop={2}>
-                                {submission.attachments.map((attachment) => (
-                                  <Link key={attachment.id} href={attachment.url} isExternal>
-                                    <Flex gap={2} alignItems="center">
-                                      <Download />
-                                      <Typography>{attachment.name}</Typography>
-                                      <Tag tone="neutral" size="S">{attachment.mime}</Tag>
-                                    </Flex>
-                                  </Link>
-                                ))}
-                              </Flex>
+                              <Box paddingTop={3}>
+                                <Flex alignItems="center" gap={2} style={{ marginBottom: '12px' }}>
+                                  <Download />
+                                  <Typography fontWeight="bold" textColor="neutral800" variant="delta">
+                                    {formatMessage({ id: 'form-builder.submissions.attachments', defaultMessage: 'Attachments' })}
+                                  </Typography>
+                                  <Badge>{submission.attachments.length}</Badge>
+                                </Flex>
+                                <Flex direction="column" gap={2}>
+                                  {submission.attachments.map((attachment) => renderFileAttachment(attachment))}
+                                </Flex>
+                              </Box>
                             </Box>
                           )}
                         </Flex>
