@@ -7,22 +7,27 @@
   "options": {},
   "attributes": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "default": "More Information"
     },
     "description": {
       "type": "string"
     },
     "contact_number": {
-      "type": "string"
+      "type": "string",
+      "default": "+92 00000000"
     },
     "button_label": {
-      "type": "string"
+      "type": "string",
+      "default": "More Info"
     },
     "button_link": {
-      "type": "string"
+      "type": "string",
+      "default": "/contact"
     },
     "email": {
-      "type": "email"
+      "type": "email",
+      "default": "info@jamiaurwatulwusqa.com"
     }
   },
   "config": {}

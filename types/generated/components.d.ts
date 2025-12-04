@@ -143,12 +143,17 @@ export interface PageSectionsGetInTouchWidget extends Struct.ComponentSchema {
     icon: 'phone';
   };
   attributes: {
-    button_label: Schema.Attribute.String;
-    button_link: Schema.Attribute.String;
-    contact_number: Schema.Attribute.String;
+    button_label: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'More Info'>;
+    button_link: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'/contact'>;
+    contact_number: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'+92 00000000'>;
     description: Schema.Attribute.String;
-    email: Schema.Attribute.Email;
-    title: Schema.Attribute.String;
+    email: Schema.Attribute.Email &
+      Schema.Attribute.DefaultTo<'info@jamiaurwatulwusqa.com'>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'More Information'>;
   };
 }
 
