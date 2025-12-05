@@ -30,12 +30,25 @@ const createSubmissionService = ({ strapi, formService, uploadService, notificat
       throw new ApplicationError('Form not found');
     }
 
+    // Parse JSON string values (repeaters, statements, multiselect come as JSON strings from FormData)
+    const parsedBody = { ...body };
+    Object.keys(parsedBody).forEach((key) => {
+      const value = parsedBody[key];
+      if (typeof value === 'string' && (value.startsWith('[') || value.startsWith('{'))) {
+        try {
+          parsedBody[key] = JSON.parse(value);
+        } catch {
+          // Keep as string if not valid JSON
+        }
+      }
+    });
+
     // Validate section fields - fields are nested in sections
     (form.fields || []).forEach((section) => {
       // If it's a section, validate its childFields
       if (section.type === 'section' && Array.isArray(section.childFields)) {
         section.childFields.forEach((field) => {
-          let value = body[field.id];
+          let value = parsedBody[field.id];
           // Check files for upload fields
           if (field.type === 'upload' && files && files[field.id]) {
             value = files[field.id];
@@ -44,7 +57,7 @@ const createSubmissionService = ({ strapi, formService, uploadService, notificat
         });
       } else {
         // Legacy: direct field validation
-        let value = body[section.id];
+        let value = parsedBody[section.id];
         // Check files for upload fields
         if (section.type === 'upload' && files && files[section.id]) {
           value = files[section.id];
@@ -59,7 +72,7 @@ const createSubmissionService = ({ strapi, formService, uploadService, notificat
     const submissionData = {
       form: { connect: [formId] },
       data: {
-        ...body,
+        ...parsedBody,
         ...uploadedFieldValues,
       },
     };
@@ -77,7 +90,7 @@ const createSubmissionService = ({ strapi, formService, uploadService, notificat
       id: submission.id,
       createdAt: submission.createdAt || new Date().toISOString(),
       data: {
-        ...body,
+        ...parsedBody,
         ...uploadedFieldValues,
       },
       attachments: flattenedAttachments,
