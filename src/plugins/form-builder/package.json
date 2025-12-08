@@ -21,7 +21,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "strapi-plugin build",
+    "build": "node init && strapi-plugin build",
     "watch": "strapi-plugin watch",
     "watch:link": "strapi-plugin watch:link",
     "verify": "strapi-plugin verify"
@@ -32,7 +32,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@strapi/design-system": "^2.0.0-rc.30",
     "@strapi/icons": "^2.0.0-rc.30",
-  "@sendgrid/mail": "^8.1.0",
+    "@sendgrid/mail": "^8.1.0",
     "get-stream": "^9.0.1",
     "pdfkit": "^0.17.2",
     "react-intl": "^7.1.14",

@@ -15,6 +15,7 @@ module.exports = [
             's3.amazonaws.com',
             // Allow your specific bucket URL
             `https://${process.env.AWS_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com`,
+            process.env.CDN_URL
           ],
           'media-src': [
             "'self'",
@@ -23,6 +24,7 @@ module.exports = [
             's3.amazonaws.com',
              // Allow your specific bucket URL
             `https://${process.env.AWS_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com`,
+            process.env.CDN_URL
           ],
           upgradeInsecureRequests: null,
         },
